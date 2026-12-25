@@ -273,7 +273,7 @@ static string BuildPostgresConnectionString(string? rawConnection)
             "Database connection string is missing. Set ConnectionStrings:DefaultConnection or DATABASE_URL.");
     }
 
-    var trimmed = rawConnection.Trim();
+    var trimmed = rawConnection.Trim().Trim('"', '\'');
     if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
         !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
     {
