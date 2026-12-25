@@ -193,15 +193,64 @@ namespace MotoShop.Controllers
                 .Include(c => c.Orders)
                 .Include(c => c.Addresses)
                 .FirstOrDefaultAsync(c => c.UserId == userId);
-            
-            if (customer == null) return NotFound();
 
-            // Thống kê đơn hàng chi tiết hơn
-            ViewBag.TotalOrders = customer.Orders.Count;
-            ViewBag.Pending = customer.Orders.Count(o => o.Status == "DangXuLy" || o.Status == "Pending" || o.Status == "Processing");
-            ViewBag.Shipping = customer.Orders.Count(o => o.Status == "DangGiao" || o.Status == "Shipping");
-            ViewBag.Completed = customer.Orders.Count(o => o.Status == "DaHoanThanh" || o.Status == "Completed");
-            ViewBag.TotalSpent = customer.Orders.Where(o => o.Status == "DaHoanThanh" || o.Status == "Completed").Sum(o => o.TotalAmount);
+            if (customer == null)
+            {
+                var identityUser = await _userManager.FindByIdAsync(userId!);
+                if (identityUser == null) return RedirectToAction("Login");
+
+                customer = new Customer
+                {
+                    UserId = identityUser.Id,
+                    FullName = identityUser.Email ?? "Thành viên MotoShop",
+                    Email = identityUser.Email,
+                    CreatedDate = DateTime.Now
+                };
+                _context.Customers.Add(customer);
+                await _context.SaveChangesAsync();
+            }
+
+            // Thống kê đơn hàng
+            var totalOrders = customer.Orders.Count;
+            var pending     = customer.Orders.Count(o => o.Status is "DangXuLy" or "Pending" or "Processing" or "Confirmed");
+            var shipping    = customer.Orders.Count(o => o.Status is "DangGiao" or "Shipping");
+            var completed   = customer.Orders.Count(o => o.Status is "DaHoanThanh" or "Completed");
+            var totalSpent  = customer.Orders
+                .Where(o => o.Status is "DaHoanThanh" or "Completed")
+                .Sum(o => o.TotalAmount);
+
+            var bookingsQuery = _context.ServiceBookings
+                .AsNoTracking()
+                .Include(b => b.Service)
+                .Where(b => b.CustomerId == customer.CustomerId
+                         || (b.CustomerId == null && customer.Email != null && b.CustomerEmail == customer.Email));
+
+            var totalBookings  = await bookingsQuery.CountAsync();
+            var recentBookings = await bookingsQuery
+                .OrderByDescending(b => b.BookingDate)
+                .Take(4)
+                .ToListAsync();
+
+            var wishlistCount = await _context.WishlistsNew
+                .AsNoTracking()
+                .CountAsync(w => w.UserId == customer.CustomerId);
+
+            var addressCount = await _context.AddressesNew
+                .AsNoTracking()
+                .CountAsync(a => a.CustomerId == customer.CustomerId);
+
+            ViewBag.TotalOrders    = totalOrders;
+            ViewBag.Pending        = pending;
+            ViewBag.Shipping       = shipping;
+            ViewBag.Completed      = completed;
+            ViewBag.TotalSpent     = totalSpent;
+            ViewBag.TotalBookings  = totalBookings;
+            ViewBag.RecentBookings = recentBookings;
+            ViewBag.WishlistCount  = wishlistCount;
+            ViewBag.AddressCount   = addressCount;
+            ViewBag.MemberTier     = totalSpent >= 5_000_000m ? "Thành viên Kim Cương"
+                                   : totalSpent >= 1_500_000m ? "Thành viên Vàng"
+                                   : "Thành viên Bạc";
 
             return View(customer);
         }

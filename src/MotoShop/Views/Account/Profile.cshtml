@@ -1,13 +1,23 @@
 @model MotoShop.Data.Models.Customer
 @{
     ViewData["Title"] = "Hồ sơ của tôi - MotoShop";
+    var totalOrders    = ViewBag.TotalOrders as int? ?? 0;
+    var pending        = ViewBag.Pending as int? ?? 0;
+    var shipping       = ViewBag.Shipping as int? ?? 0;
+    var completed      = ViewBag.Completed as int? ?? 0;
+    var totalSpent     = ViewBag.TotalSpent as decimal? ?? 0m;
+    var totalBookings  = ViewBag.TotalBookings as int? ?? 0;
+    var wishlistCount  = ViewBag.WishlistCount as int? ?? 0;
+    var addressCount   = ViewBag.AddressCount as int? ?? 0;
+    var memberTier     = ViewBag.MemberTier as string ?? "Thành viên Bạc";
+    var recentBookings = ViewBag.RecentBookings as List<MotoShop.Data.Models.ServiceBooking> ?? new List<MotoShop.Data.Models.ServiceBooking>();
+    var avatarSrc      = !string.IsNullOrEmpty(Model.AvatarUrl) ? Model.AvatarUrl : "/assets/img/avatars/1.png";
 }
 
-<!-- 1. BREADCRUMB -->
 <div class="breadcrumb-wrapper">
     <div class="container">
         <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+            <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Tài khoản của tôi</li>
             </ol>
@@ -15,177 +25,261 @@
     </div>
 </div>
 
-<main class="container mb-5">
-    <div class="row g-4">
-        <!-- 2. SIDEBAR MENU (Left) -->
-        <aside class="col-lg-3">
-            <div class="account-sidebar">
-                <div class="d-flex align-items-center gap-3 mb-4 pb-4 border-bottom">
-                    <div style="width: 50px; height: 50px;">
-                        <img src="@(Model.AvatarUrl ?? "/assets/img/avatars/1.png")" id="sideAvatar" class="rounded-circle w-100 h-100 object-fit-cover" alt="User">
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-0">@Model.FullName</h6>
-                        <p class="text-muted small mb-0">Thành viên</p>
-                    </div>
-                </div>
-                <ul class="account-nav">
-                    <li class="account-nav-item">
-                        <a href="/Account/Profile" class="account-nav-link active">
-                            <i class='bx bx-user'></i> Thông tin cá nhân
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Order/Index" class="account-nav-link">
-                            <i class='bx bx-package'></i> Đơn hàng của tôi
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Address/Index" class="account-nav-link">
-                            <i class='bx bx-map'></i> Địa chỉ giao hàng
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Account/Wishlist" class="account-nav-link">
-                            <i class='bx bx-heart'></i> Sản phẩm yêu thích
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Account/ChangePassword" class="account-nav-link">
-                            <i class='bx bx-lock-alt'></i> Đổi mật khẩu
-                        </a>
-                    </li>
-                    <li class="account-nav-item mt-3 pt-3 border-top">
-                        <form asp-action="Logout" asp-controller="Account" method="post" id="logoutForm">
-                            <a href="javascript:void(0)" class="account-nav-link text-danger" onclick="document.getElementById('logoutForm').submit()">
-                                <i class='bx bx-log-out'></i> Đăng xuất
-                            </a>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-        </aside>
+<main class="pf-page-canvas py-4">
+    <div class="container">
+        <div class="row g-4">
 
-        <!-- 3. MAIN CONTENT (Right) -->
-        <div class="col-lg-9">
-            <!-- Profile Information Card -->
-            <div class="profile-section-card">
-                <h5 class="fw-bold mb-4">THÔNG TIN CÁ NHÂN</h5>
-                <div class="row g-4">
-                    <div class="col-md-auto">
-                        <div class="avatar-wrapper">
-                            <img src="@(Model.AvatarUrl ?? "/assets/img/avatars/1.png")" class="avatar-img" id="userAvatar" alt="Avatar">
-                            <label for="avatarUpload" class="btn-change-avatar">
-                                <i class='bx bx-camera'></i>
-                                <input type="file" id="avatarUpload" class="d-none" accept="image/*" onchange="uploadAvatar(this)">
-                            </label>
+            @* ── SIDEBAR ── *@
+            <aside class="col-lg-3">
+                <partial name="_AccountSidebar" />
+            </aside>
+
+            @* ── MAIN CONTENT ── *@
+            <div class="col-lg-9 d-flex flex-column gap-4">
+
+                @* 1. Member Overview Hero Banner *@
+                <section class="pf-overview-banner">
+                    <div class="pf-banner-glow"></div>
+                    <div class="row align-items-center g-4 position-relative">
+                        <div class="col-md-7">
+                            <div class="pf-banner-kicker">
+                                <i class='bx bxs-badge-check me-1'></i>@memberTier · Tham gia từ @Model.CreatedDate.ToString("MM/yyyy")
+                            </div>
+                            <h2 class="pf-banner-title mb-1">Xin chào, @Model.FullName!</h2>
+                            <p class="pf-banner-sub mb-0">
+                                Tổng chi tiêu tích lũy: <strong class="text-white">@totalSpent.ToString("N0")đ</strong> · Quản lý đơn hàng, lịch hẹn xưởng và địa chỉ nhận hàng tại một nơi.
+                            </p>
+                        </div>
+                        <div class="col-md-5 d-flex justify-content-md-end gap-2 flex-wrap">
+                            <a href="/Product" class="btn-pf-light">
+                                <i class='bx bx-shopping-bag me-1'></i>Mua phụ tùng
+                            </a>
+                            <a href="/Service" class="btn-pf-red">
+                                <i class='bx bx-wrench me-1'></i>Đặt lịch xưởng
+                            </a>
                         </div>
                     </div>
-                    <div class="col-md">
-                        <form id="profileForm">
-                            @Html.AntiForgeryToken()
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label-custom">Họ và tên</label>
-                                    <input type="text" name="fullName" class="form-control form-control-custom" value="@Model.FullName" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label-custom">Số điện thoại</label>
-                                    <input type="tel" name="phone" class="form-control form-control-custom" value="@Model.Phone" required>
-                                </div>
-                                <div class="col-md-12">
-                                    <label class="form-label-custom">Địa chỉ Email</label>
-                                    <input type="email" name="email" class="form-control form-control-custom" value="@Model.Email" required>
-                                </div>
-                                <div class="col-md-12">
-                                    <label class="form-label-custom">Địa chỉ giao hàng mặc định</label>
-                                    <input type="text" name="address" class="form-control form-control-custom" value="@Model.Address" placeholder="Nhập địa chỉ của bạn">
-                                </div>
-                                <div class="col-md-12 pt-2">
-                                    <button type="button" class="btn btn-danger rounded-pill px-5 fw-bold" onclick="updateProfile()">LƯU THAY ĐỔI</button>
-                                </div>
-                            </div>
-                        </form>
+
+                    <div class="pf-kpi-grid mt-4 position-relative">
+                        <a href="/Order/Index" class="pf-kpi-card">
+                            <span class="pf-kpi-num">@totalOrders</span>
+                            <span class="pf-kpi-lbl">Tổng đơn hàng</span>
+                        </a>
+                        <a href="/Order/Index?status=DangXuLy" class="pf-kpi-card">
+                            <span class="pf-kpi-num">@pending</span>
+                            <span class="pf-kpi-lbl">Đang xử lý</span>
+                        </a>
+                        <a href="/Order/Index?status=DangGiao" class="pf-kpi-card">
+                            <span class="pf-kpi-num">@shipping</span>
+                            <span class="pf-kpi-lbl">Đang giao</span>
+                        </a>
+                        <a href="/Service/MyBookings" class="pf-kpi-card">
+                            <span class="pf-kpi-num">@totalBookings</span>
+                            <span class="pf-kpi-lbl">Lịch sửa xe</span>
+                        </a>
                     </div>
-                </div>
-            </div>
+                </section>
 
-            <!-- Orders Quick View (Stats) -->
-            <div class="order-stats-grid">
-                <a href="/Order/Index?status=DangXuLy" class="stat-box text-decoration-none">
-                    <span class="stat-count">@ViewBag.Pending.ToString("D2")</span>
-                    <span class="stat-label">Đang xử lý</span>
-                </a>
-                <a href="/Order/Index?status=DangGiao" class="stat-box text-decoration-none">
-                    <span class="stat-count">@ViewBag.Shipping.ToString("D2")</span>
-                    <span class="stat-label">Đang giao</span>
-                </a>
-                <a href="/Order/Index?status=DaHoanThanh" class="stat-box text-decoration-none">
-                    <span class="stat-count">@ViewBag.Completed.ToString("D2")</span>
-                    <span class="stat-label">Đã hoàn thành</span>
-                </a>
-            </div>
+                @* 2. Personal Info & Avatar Card *@
+                <section class="pf-card">
+                    <div class="pf-card-head">
+                        <div>
+                            <h5 class="pf-card-title mb-1">Thông tin cá nhân</h5>
+                            <p class="text-muted small mb-0">Cập nhật họ tên, số điện thoại và địa chỉ mặc định để thanh toán &amp; đặt lịch nhanh hơn</p>
+                        </div>
+                    </div>
 
-            <!-- Recent Orders Table -->
-            <div class="profile-section-card p-0 overflow-hidden">
-                <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
-                    <h5 class="fw-bold mb-0">ĐƠN HÀNG GẦN ĐÂY</h5>
-                    <a href="/Order/Index" class="text-danger fw-bold small text-decoration-none">Xem tất cả <i class='bx bx-right-arrow-alt'></i></a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table-custom">
-                        <thead>
-                            <tr>
-                                <th>Mã đơn</th>
-                                <th>Ngày đặt</th>
-                                <th>Tổng tiền</th>
-                                <th>Trạng thái</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.Orders != null && Model.Orders.Any())
-                            {
-                                foreach (var order in Model.Orders.OrderByDescending(o => o.OrderDate).Take(5))
-                                {
+                    <div class="row g-4 align-items-start mt-1">
+                        <div class="col-md-auto text-center">
+                            <div class="pf-avatar-box mx-auto">
+                                <img src="@avatarSrc" class="pf-avatar-img" id="userAvatar" alt="@Model.FullName" onerror="this.src='/assets/img/avatars/1.png'">
+                                <label for="avatarUpload" class="pf-avatar-cam" title="Đổi ảnh đại diện">
+                                    <i class='bx bx-camera'></i>
+                                    <input type="file" id="avatarUpload" class="d-none" accept="image/png,image/jpeg,image/webp" onchange="uploadAvatar(this)">
+                                </label>
+                            </div>
+                            <div class="small text-muted mt-2" id="avatarUploadStatus">JPG, PNG, WEBP &lt; 5MB</div>
+                        </div>
+
+                        <div class="col-md">
+                            <form id="profileForm">
+                                @Html.AntiForgeryToken()
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold text-dark">Họ và tên <span class="text-danger">*</span></label>
+                                        <div class="ct-input-icon">
+                                            <i class='bx bx-user'></i>
+                                            <input type="text" name="fullName" class="form-control ct-input" value="@Model.FullName" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold text-dark">Số điện thoại <span class="text-danger">*</span></label>
+                                        <div class="ct-input-icon">
+                                            <i class='bx bx-phone'></i>
+                                            <input type="tel" name="phone" class="form-control ct-input" value="@Model.Phone" placeholder="09xx xxx xxx" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <label class="form-label small fw-bold text-dark">Địa chỉ Email <span class="text-danger">*</span></label>
+                                        <div class="ct-input-icon">
+                                            <i class='bx bx-envelope'></i>
+                                            <input type="email" name="email" class="form-control ct-input" value="@Model.Email" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <label class="form-label small fw-bold text-dark">Địa chỉ giao hàng mặc định</label>
+                                        <div class="ct-input-icon">
+                                            <i class='bx bx-map'></i>
+                                            <input type="text" name="address" class="form-control ct-input" value="@Model.Address" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
+                                        </div>
+                                    </div>
+                                    <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
+                                        <div id="profileFeedback" class="pf-feedback d-none" role="alert">
+                                            <i class='bx bxs-check-circle'></i>
+                                            <span id="profileFeedbackMsg"></span>
+                                        </div>
+                                        <button type="submit" id="btnSaveProfile" class="btn-pf-save ms-auto">
+                                            <i class='bx bx-save me-1'></i><span>Lưu thay đổi</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                @* 3. Recent Orders Table *@
+                <section class="pf-card p-0 overflow-hidden">
+                    <div class="pf-card-head px-4 pt-4 pb-3 border-bottom">
+                        <div>
+                            <h5 class="pf-card-title mb-0">Đơn hàng gần đây</h5>
+                        </div>
+                        <a href="/Order/Index" class="pf-link-all">
+                            Xem tất cả (@totalOrders) <i class='bx bx-right-arrow-alt'></i>
+                        </a>
+                    </div>
+
+                    @if (Model.Orders != null && Model.Orders.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table pf-table mb-0 align-middle">
+                                <thead>
                                     <tr>
-                                        <td class="fw-bold">#@(order.OrderCode ?? $"MS-{order.OrderId}")</td>
-                                        <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
-                                        <td class="fw-bold text-danger">@order.TotalAmount.ToString("N0")đ</td>
-                                        <td>
-                                            @{
-                                                var statusClass = order.Status switch
-                                                {
-                                                    "Pending" or "DangXuLy" => "badge-pending",
-                                                    "Shipping" or "DangGiao" => "badge-shipping",
-                                                    "Completed" or "DaHoanThanh" => "badge-completed",
-                                                    "Cancelled" or "DaHuy" => "badge-danger",
-                                                    _ => "badge-dark"
-                                                };
-                                                var statusText = order.Status switch
-                                                {
-                                                    "Pending" or "DangXuLy" => "Đang xử lý",
-                                                    "Shipping" or "DangGiao" => "Đang giao",
-                                                    "Completed" or "DaHoanThanh" => "Đã nhận",
-                                                    "Cancelled" or "DaHuy" => "Đã hủy",
-                                                    _ => order.Status
-                                                };
-                                            }
-                                            <span class="status-badge @statusClass">@statusText</span>
-                                        </td>
-                                        <td><a href="/Order/Detail/@order.OrderId" class="btn btn-sm btn-outline-dark rounded-pill px-3">Chi tiết</a></td>
+                                        <th>Mã đơn</th>
+                                        <th>Ngày đặt</th>
+                                        <th>Tổng tiền</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Thao tác</th>
                                     </tr>
-                                }
-                            }
-                            else
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in Model.Orders.OrderByDescending(o => o.OrderDate).Take(5))
+                                    {
+                                        var statusClass = order.Status switch
+                                        {
+                                            "Pending" or "DangXuLy" or "Processing" => "is-pending",
+                                            "Confirmed" => "is-confirmed",
+                                            "Shipping" or "DangGiao" => "is-shipping",
+                                            "Completed" or "DaHoanThanh" => "is-completed",
+                                            "Cancelled" or "DaHuy" => "is-cancelled",
+                                            _ => "is-default"
+                                        };
+                                        var statusText = order.Status switch
+                                        {
+                                            "Pending" or "DangXuLy" => "Đang xử lý",
+                                            "Processing" => "Đang chuẩn bị",
+                                            "Confirmed" => "Đã xác nhận",
+                                            "Shipping" or "DangGiao" => "Đang giao",
+                                            "Completed" or "DaHoanThanh" => "Hoàn thành",
+                                            "Cancelled" or "DaHuy" => "Đã hủy",
+                                            _ => order.Status
+                                        };
+                                        <tr>
+                                            <td class="fw-bold text-dark">#@(order.OrderCode ?? $"MS-{order.OrderId}")</td>
+                                            <td class="text-muted small">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td class="fw-bold text-danger">@order.TotalAmount.ToString("N0")đ</td>
+                                            <td><span class="pf-status-pill @statusClass">@statusText</span></td>
+                                            <td class="text-end">
+                                                <a href="/Order/Detail/@order.OrderId" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                                                    Chi tiết
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pf-empty-box">
+                            <i class='bx bx-shopping-bag'></i>
+                            <div class="fw-bold text-dark mb-1">Bạn chưa có đơn hàng nào</div>
+                            <p class="text-muted small mb-3">Khám phá phụ tùng chính hãng &amp; dầu nhớt ưu đãi tại MotoShop.</p>
+                            <a href="/Product" class="btn btn-danger btn-sm rounded-pill px-4 fw-bold">Mua sắm ngay</a>
+                        </div>
+                    }
+                </section>
+
+                @* 4. Recent Service Bookings *@
+                <section class="pf-card p-0 overflow-hidden">
+                    <div class="pf-card-head px-4 pt-4 pb-3 border-bottom">
+                        <div>
+                            <h5 class="pf-card-title mb-0">Lịch hẹn dịch vụ tại xưởng</h5>
+                        </div>
+                        <a href="/Service/MyBookings" class="pf-link-all">
+                            Xem tất cả (@totalBookings) <i class='bx bx-right-arrow-alt'></i>
+                        </a>
+                    </div>
+
+                    @if (recentBookings.Any())
+                    {
+                        <div class="pf-booking-list p-3 p-md-4">
+                            @foreach (var bk in recentBookings)
                             {
-                                <tr>
-                                    <td colspan="5" class="text-center py-4">Bạn chưa có đơn hàng nào.</td>
-                                </tr>
+                                var bkClass = bk.Status switch
+                                {
+                                    "Completed" => "is-completed",
+                                    "Confirmed" or "InProgress" => "is-shipping",
+                                    "Cancelled" => "is-cancelled",
+                                    _ => "is-pending"
+                                };
+                                var bkText = bk.Status switch
+                                {
+                                    "Completed" => "Hoàn thành",
+                                    "Confirmed" => "Đã xác nhận",
+                                    "InProgress" => "Đang sửa chữa",
+                                    "Cancelled" => "Đã hủy",
+                                    _ => "Chờ xác nhận"
+                                };
+                                <div class="pf-booking-item">
+                                    <div class="pf-booking-ic"><i class='bx bxs-wrench'></i></div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-bold text-dark text-truncate">@(bk.Service?.ServiceName ?? "Dịch vụ xưởng MotoShop")</div>
+                                        <div class="small text-muted">
+                                            <i class='bx bx-calendar me-1'></i>@(bk.ServiceDate?.ToString("dd/MM/yyyy HH:mm") ?? bk.BookingDate.ToString("dd/MM/yyyy"))
+                                            @if (!string.IsNullOrEmpty(bk.VehicleModel) || !string.IsNullOrEmpty(bk.LicensePlate))
+                                            {
+                                                <span class="ms-2">· @bk.VehicleBrand @bk.VehicleModel @bk.LicensePlate</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <span class="pf-status-pill @bkClass">@bkText</span>
+                                </div>
                             }
-                        </tbody>
-                    </table>
-                </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pf-empty-box">
+                            <i class='bx bx-calendar-plus'></i>
+                            <div class="fw-bold text-dark mb-1">Chưa có lịch hẹn bảo dưỡng nào</div>
+                            <p class="text-muted small mb-3">Đặt lịch trước để giữ khung giờ ưu tiên và kiểm tra xe miễn phí.</p>
+                            <a href="/Service" class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-bold">Xem dịch vụ xưởng</a>
+                        </div>
+                    }
+                </section>
+
             </div>
         </div>
     </div>
@@ -193,47 +287,68 @@
 
 @section Scripts {
     <script>
-        // Lấy Anti-forgery Token
         function getAntiForgeryToken() {
-            return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            return document.querySelector('#profileForm input[name="__RequestVerificationToken"]')?.value || '';
         }
 
-        // Cập nhật Profile qua AJAX
-        async function updateProfile() {
-            const form = document.getElementById('profileForm');
-            const formData = new FormData(form);
-            
-            try {
-                const res = await fetch('/Account/UpdateProfile', {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-                
-                if (data.success) {
-                    alert('Cập nhật hồ sơ thành công!');
-                } else {
-                    alert(data.message || 'Có lỗi xảy ra');
-                }
-            } catch (err) {
-                alert('Lỗi kết nối máy chủ');
+        function showProfileFeedback(isSuccess, text) {
+            const box = document.getElementById('profileFeedback');
+            const msg = document.getElementById('profileFeedbackMsg');
+            if (!box || !msg) return;
+            box.classList.remove('d-none', 'is-success', 'is-error');
+            box.classList.add(isSuccess ? 'is-success' : 'is-error');
+            box.querySelector('i').className = isSuccess ? 'bx bxs-check-circle' : 'bx bxs-error-circle';
+            msg.textContent = text;
+            if (typeof UI !== 'undefined' && UI.showToast) {
+                UI.showToast(text, isSuccess ? 'success' : 'danger');
             }
         }
 
-        // Upload Avatar qua AJAX
+        document.getElementById('profileForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveProfile');
+            btn.disabled = true;
+            btn.innerHTML = "<span class='spinner-border spinner-border-sm me-1'></span><span>Đang lưu...</span>";
+
+            try {
+                const res = await fetch('/Account/UpdateProfile', {
+                    method: 'POST',
+                    body: new FormData(this)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const nameInput = this.querySelector('input[name="fullName"]');
+                    const sideName = document.querySelector('.pf-side-name');
+                    const bannerTitle = document.querySelector('.pf-banner-title');
+                    if (nameInput && nameInput.value.trim()) {
+                        if (sideName) sideName.textContent = nameInput.value.trim();
+                        if (bannerTitle) bannerTitle.textContent = 'Xin chào, ' + nameInput.value.trim() + '!';
+                    }
+                    showProfileFeedback(true, 'Đã lưu thông tin hồ sơ!');
+                } else {
+                    showProfileFeedback(false, data.message || 'Không thể cập nhật hồ sơ.');
+                }
+            } catch (err) {
+                showProfileFeedback(false, 'Lỗi kết nối máy chủ.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "<i class='bx bx-save me-1'></i><span>Lưu thay đổi</span>";
+            }
+        });
+
         async function uploadAvatar(input) {
             if (!input.files || !input.files[0]) return;
+            const statusEl = document.getElementById('avatarUploadStatus');
+            if (statusEl) statusEl.textContent = 'Đang tải ảnh lên...';
 
-            // Preview local
             const reader = new FileReader();
-            reader.onload = e => {
+            reader.onload = function (e) {
                 document.getElementById('userAvatar').src = e.target.result;
                 const sideAvatar = document.getElementById('sideAvatar');
-                if(sideAvatar) sideAvatar.src = e.target.result;
+                if (sideAvatar) sideAvatar.src = e.target.result;
             };
             reader.readAsDataURL(input.files[0]);
 
-            // Server upload
             const formData = new FormData();
             formData.append('file', input.files[0]);
             formData.append('__RequestVerificationToken', getAntiForgeryToken());
@@ -244,11 +359,19 @@
                     body: formData
                 });
                 const data = await res.json();
-                if (!data.success) {
-                    alert('Lỗi khi tải ảnh lên');
+                if (data.success) {
+                    document.querySelectorAll('.header-user-avatar').forEach(function (img) {
+                        img.src = data.avatarUrl;
+                    });
+                    if (statusEl) statusEl.textContent = 'Đã cập nhật ảnh đại diện!';
+                    if (typeof UI !== 'undefined' && UI.showToast) {
+                        UI.showToast('Cập nhật ảnh đại diện thành công!', 'success');
+                    }
+                } else {
+                    if (statusEl) statusEl.textContent = data.message || 'Tải ảnh thất bại.';
                 }
             } catch (err) {
-                alert('Lỗi kết nối máy chủ khi upload');
+                if (statusEl) statusEl.textContent = 'Lỗi kết nối khi upload.';
             }
         }
     </script>

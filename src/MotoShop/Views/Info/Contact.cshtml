@@ -1,12 +1,27 @@
 @{
-    ViewData["Title"] = "Liên hệ với chúng tôi";
+    ViewData["Title"] = "Liên hệ & Hỗ trợ - MotoShop";
+    var storeName    = ViewBag.StoreName as string ?? "MotoShop";
+    var storePhone   = ViewBag.StorePhone as string ?? "0123.456.789";
+    var storeEmail   = ViewBag.StoreEmail as string ?? "support@motoshop.vn";
+    var storeAddress = ViewBag.StoreAddress as string ?? "123 Đường Số 1, Quận 1, TP.HCM";
+    var storeFb      = ViewBag.StoreFb as string ?? "https://facebook.com";
+    var storeZalo    = ViewBag.StoreZalo as string ?? "https://zalo.me/0123456789";
+    var prefillName  = ViewBag.PrefillName as string ?? "";
+    var prefillEmail = ViewBag.PrefillEmail as string ?? "";
+    var prefillPhone = ViewBag.PrefillPhone as string ?? "";
+
+    var cleanPhone = new string(storePhone.Where(char.IsDigit).ToArray());
+    if (string.IsNullOrEmpty(cleanPhone)) { cleanPhone = "0123456789"; }
+
+    var now    = DateTime.Now;
+    var isOpen = (now.DayOfWeek != DayOfWeek.Sunday && now.Hour >= 7 && now.Hour < 20)
+              || (now.DayOfWeek == DayOfWeek.Sunday && now.Hour >= 8 && now.Hour < 17);
 }
 
-<!-- 1. BREADCRUMB -->
 <div class="breadcrumb-wrapper">
     <div class="container">
         <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+            <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Liên hệ</li>
             </ol>
@@ -14,96 +29,298 @@
     </div>
 </div>
 
-<main>
-    <!-- 2. CONTACT BANNER -->
-    <section class="contact-banner mb-5">
+<main class="ct-page-canvas">
+
+    @* ── 1. CONTACT HERO ── *@
+    <section class="ct-hero">
+        <div class="ct-hero-grid"></div>
+        <div class="ct-hero-glow"></div>
+        <div class="container position-relative">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <div class="ct-eyebrow-row">
+                        <span class="ct-live-pill">
+                            <span class="svc-open-dot @(!isOpen ? "svc-closed-dot" : "")"></span>
+                            @(isOpen ? "Đang trực tuyến hỗ trợ" : "Hỗ trợ đặt lịch & email 24/7")
+                        </span>
+                        <span class="ct-tag-pill">
+                            <i class='bx bxs-bolt'></i> Phản hồi trong 15 phút
+                        </span>
+                    </div>
+
+                    <h1 class="ct-hero-title">
+                        Liên hệ &amp; <span class="text-danger-bright">Tư vấn kỹ thuật</span>
+                    </h1>
+
+                    <p class="ct-hero-desc">
+                        Cần tra cứu phụ tùng đúng đời xe, báo giá sửa chữa hay kiểm tra tình trạng đơn hàng? Đội ngũ kỹ thuật viên @storeName luôn sẵn sàng hỗ trợ bạn.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3">
+                        <a href="tel:@cleanPhone" class="btn-svc-primary">
+                            <i class='bx bxs-phone-call me-2'></i>Gọi ngay @storePhone
+                        </a>
+                        <a href="#ct-form-section" class="btn-svc-outline">
+                            <i class='bx bx-message-square-detail me-2'></i>Gửi yêu cầu online
+                        </a>
+                        <a href="@storeZalo" target="_blank" rel="noopener" class="btn-ct-zalo">
+                            <i class='bx bx-chat me-1'></i>Chat Zalo
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-5 d-none d-lg-block">
+                    <div class="ct-hero-kpis-card">
+                        <div class="ct-kpi-row">
+                            <div class="ct-kpi-icon"><i class='bx bx-time-five'></i></div>
+                            <div>
+                                <div class="ct-kpi-title">Phản hồi nhanh &lt; 15 phút</div>
+                                <div class="ct-kpi-sub">Trong khung giờ làm việc 07:30 – 20:00</div>
+                            </div>
+                        </div>
+                        <div class="ct-kpi-row">
+                            <div class="ct-kpi-icon"><i class='bx bxs-wrench'></i></div>
+                            <div>
+                                <div class="ct-kpi-title">Kỹ thuật viên trên 5 năm kinh nghiệm</div>
+                                <div class="ct-kpi-sub">Tư vấn đúng bệnh, đúng phụ tùng từng đời xe</div>
+                            </div>
+                        </div>
+                        <div class="ct-kpi-row">
+                            <div class="ct-kpi-icon"><i class='bx bxs-car-mechanic'></i></div>
+                            <div>
+                                <div class="ct-kpi-title">Cứu hộ khẩn cấp 24/7</div>
+                                <div class="ct-kpi-sub">Hỗ trợ nội thành khi xe chết máy, lủng lốp</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ── 2. FLOATING 4-CHANNEL CARDS ── *@
+    <section class="ct-channels-wrap">
         <div class="container">
-            <h1 class="display-4 fw-bolder mb-3">LIÊN HỆ VỚI CHÚNG TÔI</h1>
-            <p class="fs-5 opacity-75">Đội ngũ MotoShop luôn sẵn sàng lắng nghe và giải đáp mọi thắc mắc của bạn.</p>
+            <div class="row g-3 g-lg-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="ct-channel-card h-100">
+                        <div class="ct-ch-icon icon-red"><i class='bx bxs-map'></i></div>
+                        <h6 class="ct-ch-title">Showroom &amp; Xưởng</h6>
+                        <p class="ct-ch-text">@storeAddress</p>
+                        <a href="#ct-map" class="ct-ch-action">
+                            Xem bản đồ chỉ đường <i class='bx bx-right-arrow-alt'></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="ct-channel-card h-100">
+                        <div class="ct-ch-icon icon-green"><i class='bx bxs-phone-call'></i></div>
+                        <h6 class="ct-ch-title">Hotline trực tiếp</h6>
+                        <a href="tel:@cleanPhone" class="ct-ch-highlight">@storePhone</a>
+                        <p class="ct-ch-text mb-2">Tư vấn phụ tùng &amp; đặt lịch sửa chữa</p>
+                        <a href="tel:@cleanPhone" class="ct-ch-action">
+                            Gọi ngay <i class='bx bx-phone-outgoing'></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="ct-channel-card h-100">
+                        <div class="ct-ch-icon icon-blue"><i class='bx bxs-envelope'></i></div>
+                        <h6 class="ct-ch-title">Email CSKH</h6>
+                        <a href="mailto:@storeEmail" class="ct-ch-highlight ct-email-val">@storeEmail</a>
+                        <p class="ct-ch-text mb-2">Hỗ trợ hóa đơn, bảo hành &amp; hợp tác</p>
+                        <button type="button" class="ct-ch-copy-btn" onclick="copyContactEmail('@storeEmail', this)">
+                            <i class='bx bx-copy me-1'></i>Sao chép email
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="ct-channel-card h-100">
+                        <div class="ct-ch-icon icon-amber"><i class='bx bxs-time-five'></i></div>
+                        <h6 class="ct-ch-title">Giờ làm việc</h6>
+                        <div class="ct-hours-mini">
+                            <div><span>Thứ 2 – Thứ 6</span><strong>07:30 – 18:00</strong></div>
+                            <div><span>Thứ 7</span><strong>08:00 – 17:00</strong></div>
+                            <div><span>Chủ nhật</span><strong>08:00 – 12:00</strong></div>
+                        </div>
+                        <a asp-controller="Service" asp-action="Index" class="ct-ch-action mt-auto">
+                            Đặt lịch sửa xe <i class='bx bx-right-arrow-alt'></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- 3. CONTACT INFORMATION -->
-    <section class="container mb-5">
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="contact-info-card">
-                    <div class="contact-icon-box"><i class='bx bx-map'></i></div>
-                    <h6>ĐỊA CHỈ</h6>
-                    <p>123 Đường ABC, Quận 1<br>TP. Hồ Chí Minh</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="contact-info-card">
-                    <div class="contact-icon-box"><i class='bx bx-phone-call'></i></div>
-                    <h6>ĐIỆN THOẠI</h6>
-                    <a href="tel:0281234567">028 123 4567</a>
-                    <a href="tel:0901234567">0901 234 567</a>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="contact-info-card">
-                    <div class="contact-icon-box"><i class='bx bx-envelope'></i></div>
-                    <h6>EMAIL</h6>
-                    <a href="mailto:support@motoshop.vn">support@motoshop.vn</a>
-                    <a href="mailto:info@motoshop.vn">info@motoshop.vn</a>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="contact-info-card">
-                    <div class="contact-icon-box"><i class='bx bx-time-five'></i></div>
-                    <h6>GIỜ LÀM VIỆC</h6>
-                    <p>Thứ 2 - Chủ nhật<br>08:00 - 20:00</p>
-                </div>
-            </div>
-        </div>
-    </section>
+    @* ── 3. MAIN SUPPORT & INTERACTIVE FORM ── *@
+    <section class="container py-5" id="ct-form-section">
+        <div class="row g-4 g-lg-5 align-items-start">
 
-    <!-- 4. CONTACT FORM SECTION -->
-    <section class="container mb-5">
-        <div class="row g-5 align-items-center">
+            @* Left: Quick Channels + FAQ *@
             <div class="col-lg-5">
-                <h2 class="fw-bold mb-4">GỬI TIN NHẮN CHO CHÚNG TÔI</h2>
-                <p class="text-muted mb-4">Bạn có câu hỏi về sản phẩm, dịch vụ hoặc cần tư vấn kỹ thuật? Hãy điền vào biểu mẫu bên cạnh, chúng tôi sẽ phản hồi bạn trong vòng 24 giờ làm việc.</p>
-                
-                <div class="d-flex gap-3 mb-3">
-                    <div class="fs-2 text-danger"><i class='bx bxl-facebook-square'></i></div>
-                    <div class="fs-2 text-danger"><i class='bx bxl-instagram-alt'></i></div>
-                    <div class="fs-2 text-danger"><i class='bx bxl-youtube'></i></div>
-                    <div class="fs-2 text-danger"><i class='bx bxl-tiktok'></i></div>
+                <span class="ct-kicker"><i class='bx bxs-chat me-1'></i>KÊNH KẾT NỐI NHANH</span>
+                <h2 class="ct-section-title mb-2">Bạn muốn trao đổi theo cách nào?</h2>
+                <p class="text-muted small mb-4">
+                    Chọn nhanh kênh hỗ trợ tức thì bên dưới hoặc gửi biểu mẫu — mọi thông tin đều được chuyển trực tiếp tới bộ phận kỹ thuật &amp; CSKH.
+                </p>
+
+                <div class="ct-quick-links mb-4">
+                    <a href="@storeZalo" target="_blank" rel="noopener" class="ct-quick-item">
+                        <span class="ct-qi-badge bg-zalo"><i class='bx bx-message-rounded-dots'></i></span>
+                        <div class="flex-grow-1">
+                            <div class="ct-qi-title">Nhắn Zalo kỹ thuật viên</div>
+                            <div class="ct-qi-sub">Gửi ảnh/video tình trạng xe để báo giá nhanh</div>
+                        </div>
+                        <i class='bx bx-chevron-right fs-5 text-muted'></i>
+                    </a>
+
+                    <a asp-controller="Service" asp-action="Index" class="ct-quick-item">
+                        <span class="ct-qi-badge bg-red"><i class='bx bxs-calendar-check'></i></span>
+                        <div class="flex-grow-1">
+                            <div class="ct-qi-title">Đặt lịch bảo dưỡng &amp; sửa chữa</div>
+                            <div class="ct-qi-sub">Giữ khung giờ ưu tiên, kiểm tra 20 hạng mục miễn phí</div>
+                        </div>
+                        <i class='bx bx-chevron-right fs-5 text-muted'></i>
+                    </a>
+
+                    <a asp-controller="Info" asp-action="Branches" class="ct-quick-item">
+                        <span class="ct-qi-badge bg-dark"><i class='bx bxs-store'></i></span>
+                        <div class="flex-grow-1">
+                            <div class="ct-qi-title">Hệ thống cửa hàng &amp; Xưởng</div>
+                            <div class="ct-qi-sub">Xem địa chỉ chi nhánh gần bạn nhất</div>
+                        </div>
+                        <i class='bx bx-chevron-right fs-5 text-muted'></i>
+                    </a>
+
+                    <a href="@storeFb" target="_blank" rel="noopener" class="ct-quick-item">
+                        <span class="ct-qi-badge bg-fb"><i class='bx bxl-facebook'></i></span>
+                        <div class="flex-grow-1">
+                            <div class="ct-qi-title">Fanpage @storeName</div>
+                            <div class="ct-qi-sub">Cập nhật Flash Sale phụ tùng &amp; ưu đãi tuần</div>
+                        </div>
+                        <i class='bx bx-chevron-right fs-5 text-muted'></i>
+                    </a>
+                </div>
+
+                @* Mini FAQ Accordion *@
+                <div class="ct-faq-box">
+                    <h6 class="ct-faq-heading"><i class='bx bx-help-circle text-danger me-1'></i>Câu hỏi thường gặp</h6>
+                    <div class="accordion accordion-flush ct-faq-acc" id="contactFaq">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cfaq1">
+                                    Cần tư vấn phụ tùng đúng đời xe thì gửi gì?
+                                </button>
+                            </h2>
+                            <div id="cfaq1" class="accordion-collapse collapse" data-bs-parent="#contactFaq">
+                                <div class="accordion-body">
+                                    Bạn chỉ cần ghi tên dòng xe + đời xe (ví dụ: <em>Air Blade 150 đời 2021</em> hoặc <em>Winner X</em>) trong tin nhắn, kỹ thuật viên sẽ báo đúng mã phụ tùng tương thích.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cfaq2">
+                                    Đặt lịch bảo dưỡng online có mất phí giữ chỗ không?
+                                </button>
+                            </h2>
+                            <div id="cfaq2" class="accordion-collapse collapse" data-bs-parent="#contactFaq">
+                                <div class="accordion-body">
+                                    Bạn có thể chọn giữ chỗ với 30% tiền cọc (trừ trực tiếp vào hóa đơn) hoặc chọn thanh toán tại xưởng sau khi hoàn tất dịch vụ.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cfaq3">
+                                    Phụ tùng mua online được bảo hành thế nào?
+                                </button>
+                            </h2>
+                            <div id="cfaq3" class="accordion-collapse collapse" data-bs-parent="#contactFaq">
+                                <div class="accordion-body">
+                                    Tất cả sản phẩm chính hãng đều bảo hành điện tử theo số điện thoại đặt hàng, hỗ trợ đổi mới trong 7 ngày nếu lỗi nhà sản xuất.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            @* Right: Modern Contact Form *@
             <div class="col-lg-7">
-                <div class="contact-form-wrapper">
+                <div class="ct-form-card">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                        <div>
+                            <h3 class="ct-form-title mb-1">Gửi tin nhắn trực tiếp</h3>
+                            <p class="text-muted small mb-0">Điền thông tin bên dưới, chúng tôi sẽ liên hệ lại sớm nhất.</p>
+                        </div>
+                        <span class="ct-secure-badge"><i class='bx bxs-lock-alt me-1'></i>Bảo mật thông tin</span>
+                    </div>
+
+                    @* Quick Topic Chips *@
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-secondary mb-2">Chọn nhanh chủ đề:</label>
+                        <div class="ct-topic-chips" id="topicChips">
+                            <button type="button" class="ct-chip active" data-topic="Tư vấn phụ tùng theo xe">Tư vấn phụ tùng</button>
+                            <button type="button" class="ct-chip" data-topic="Báo giá bảo dưỡng & sửa chữa">Báo giá sửa chữa</button>
+                            <button type="button" class="ct-chip" data-topic="Kiểm tra tình trạng đơn hàng">Kiểm tra đơn hàng</button>
+                            <button type="button" class="ct-chip" data-topic="Bảo hành & đổi trả sản phẩm">Bảo hành / Đổi trả</button>
+                            <button type="button" class="ct-chip" data-topic="Cứu hộ khẩn cấp / Khác">Khác</button>
+                        </div>
+                    </div>
+
                     <form id="contactForm" method="post">
                         @Html.AntiForgeryToken()
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label-custom">Họ và tên *</label>
-                                <input type="text" name="fullName" class="form-control form-control-custom" placeholder="Nhập tên của bạn" required>
+                                <label class="form-label small fw-bold text-dark">Họ và tên <span class="text-danger">*</span></label>
+                                <div class="ct-input-icon">
+                                    <i class='bx bx-user'></i>
+                                    <input type="text" name="fullName" value="@prefillName" class="form-control ct-input" placeholder="Nguyễn Văn A" required>
+                                </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label-custom">Email *</label>
-                                <input type="email" name="email" class="form-control form-control-custom" placeholder="email@example.com" required>
+                                <label class="form-label small fw-bold text-dark">Email nhận phản hồi <span class="text-danger">*</span></label>
+                                <div class="ct-input-icon">
+                                    <i class='bx bx-envelope'></i>
+                                    <input type="email" name="email" value="@prefillEmail" class="form-control ct-input" placeholder="email@example.com" required>
+                                </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label-custom">Số điện thoại</label>
-                                <input type="tel" name="phone" class="form-control form-control-custom" placeholder="Nhập SĐT (không bắt buộc)">
+                                <label class="form-label small fw-bold text-dark">Số điện thoại</label>
+                                <div class="ct-input-icon">
+                                    <i class='bx bx-phone'></i>
+                                    <input type="tel" name="phone" value="@prefillPhone" class="form-control ct-input" placeholder="09xx xxx xxx">
+                                </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label-custom">Tiêu đề</label>
-                                <input type="text" name="subject" class="form-control form-control-custom" placeholder="Bạn cần hỗ trợ về...">
+                                <label class="form-label small fw-bold text-dark">Chủ đề hỗ trợ</label>
+                                <div class="ct-input-icon">
+                                    <i class='bx bx-tag-alt'></i>
+                                    <input type="text" id="contactSubject" name="subject" value="Tư vấn phụ tùng theo xe" class="form-control ct-input" placeholder="Bạn cần hỗ trợ về...">
+                                </div>
                             </div>
-                            <div class="col-md-12">
-                                <label class="form-label-custom">Nội dung tin nhắn *</label>
-                                <textarea name="message" class="form-control form-control-custom h-auto" style="height: 120px; padding-top: 15px;" placeholder="Viết nội dung tin nhắn của bạn tại đây..." required></textarea>
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label small fw-bold text-dark mb-0">Nội dung chi tiết <span class="text-danger">*</span></label>
+                                    <small class="text-muted" id="msgCharCount">0 / 1000</small>
+                                </div>
+                                <textarea id="contactMessage" name="message" maxlength="1000" class="form-control ct-textarea" rows="5"
+                                          placeholder="Ghi rõ dòng xe, đời xe hoặc vấn đề bạn đang gặp để kỹ thuật viên hỗ trợ chính xác nhất..." required></textarea>
                             </div>
-                            <div class="col-md-12 pt-2">
-                                <button type="submit" id="btnSubmitContact" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold w-100">GỬI TIN NHẮN</button>
+                            <div class="col-12 pt-2">
+                                <button type="submit" id="btnSubmitContact" class="btn-ct-submit">
+                                    <i class='bx bxs-paper-plane me-2'></i><span>GỬI YÊU CẦU HỖ TRỢ</span>
+                                </button>
                             </div>
                         </div>
-                        <div id="contactSuccess" class="alert alert-success d-none mt-3 small py-2 text-center">
-                            <i class='bx bx-check-circle me-1'></i> <span id="contactMsg">Tin nhắn của bạn đã được gửi thành công.</span>
+
+                        <div id="contactFeedback" class="ct-feedback d-none mt-3" role="alert">
+                            <i class='bx bx-check-circle fs-5'></i>
+                            <span id="contactMsg"></span>
                         </div>
                     </form>
                 </div>
@@ -111,59 +328,104 @@
         </div>
     </section>
 
-    <!-- 5. GOOGLE MAP -->
-    <section class="p-0 position-relative">
-        <div class="map-container" style="height: 500px;">
-            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.669726937899!2d106.6648812758382!3d10.759917059496412!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f1b7c3ed289%3A0xf042663641743c74!2zMTIzIMSQxrDhu51uZyBBQkMsIFF14bqtbiAxLCBUUC4gSOG7kyBDaMOtIE1pbmg!5e0!3m2!1svi!2s!4v1710400000000!5m2!1svi!2s" 
-                    width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
-        <!-- Chỉ đường Floating Button -->
-        <div class="position-absolute bottom-0 start-50 translate-middle-x mb-4 shadow-lg" style="z-index: 10;">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=10.759917,106.667456" target="_blank" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold border-white border-2">
-                <i class='bx bx-directions me-2 fs-4'></i> CHỈ ĐƯỜNG TRÊN GOOGLE MAPS
-            </a>
+    @* ── 4. FRAMED GOOGLE MAP & SHOWROOM OVERLAY ── *@
+    <section class="container pb-5" id="ct-map">
+        <div class="ct-map-card">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.669726937899!2d106.6648812758382!3d10.759917059496412!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f1b7c3ed289%3A0xf042663641743c74!2zMTIzIMSQxrDhu51uZyBBQkMsIFF14bqtbiAxLCBUUC4gSOG7kyBDaMOtIE1pbmg!5e0!3m2!1svi!2s!4v1710400000000!5m2!1svi!2s"
+                    allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Bản đồ @storeName"></iframe>
+
+            <div class="ct-map-overlay-card">
+                <span class="ct-map-badge"><i class='bx bxs-map-pin me-1'></i>ĐỊA CHỈ XƯỞNG CHÍNH</span>
+                <h5 class="fw-bold text-dark mb-2">@storeName</h5>
+                <p class="small text-secondary mb-2">
+                    <i class='bx bx-map text-danger me-1'></i>@storeAddress
+                </p>
+                <p class="small text-secondary mb-3">
+                    <i class='bx bx-car text-danger me-1'></i>Có bãi giữ xe miễn phí &amp; phòng chờ máy lạnh Wi-Fi
+                </p>
+                <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(storeAddress)" target="_blank" rel="noopener"
+                   class="btn btn-danger rounded-pill w-100 fw-bold btn-sm py-2">
+                    <i class='bx bx-directions me-1'></i>MỞ CHỈ ĐƯỜNG GOOGLE MAPS
+                </a>
+            </div>
         </div>
     </section>
+
 </main>
 
 @section Scripts {
     <script>
-        document.getElementById('contactForm').onsubmit = async function(e) {
+        // Topic Chips -> auto fill subject input
+        document.querySelectorAll('#topicChips .ct-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                document.querySelectorAll('#topicChips .ct-chip').forEach(function (c) { c.classList.remove('active'); });
+                this.classList.add('active');
+                var subj = document.getElementById('contactSubject');
+                if (subj) subj.value = this.getAttribute('data-topic') || '';
+            });
+        });
+
+        // Message character counter
+        var msgInput = document.getElementById('contactMessage');
+        var msgCounter = document.getElementById('msgCharCount');
+        if (msgInput && msgCounter) {
+            msgInput.addEventListener('input', function () {
+                msgCounter.textContent = this.value.length + ' / 1000';
+            });
+        }
+
+        // Copy email button feedback
+        function copyContactEmail(email, btn) {
+            if (!navigator.clipboard) return;
+            navigator.clipboard.writeText(email).then(function () {
+                var originalHtml = btn.innerHTML;
+                btn.innerHTML = "<i class='bx bx-check me-1'></i>Đã sao chép!";
+                btn.classList.add('copied');
+                setTimeout(function () {
+                    btn.innerHTML = originalHtml;
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // AJAX Contact Form submission
+        document.getElementById('contactForm').addEventListener('submit', async function (e) {
             e.preventDefault();
-            const btn = document.getElementById('btnSubmitContact');
-            const successMsg = document.getElementById('contactSuccess');
-            const msgText = document.getElementById('contactMsg');
-            
+            var btn = document.getElementById('btnSubmitContact');
+            var feedback = document.getElementById('contactFeedback');
+            var msgText = document.getElementById('contactMsg');
+
             btn.disabled = true;
-            btn.innerText = 'ĐANG GỬI...';
+            btn.innerHTML = "<span class='spinner-border spinner-border-sm me-2' role='status'></span><span>ĐANG GỬI YÊU CẦU...</span>";
 
-            const formData = new FormData(this);
-            
             try {
-                const response = await fetch('/Info/Contact', {
+                var response = await fetch('/Info/Contact', {
                     method: 'POST',
-                    body: formData
+                    body: new FormData(this)
                 });
-                const result = await response.json();
+                var result = await response.json();
 
+                feedback.classList.remove('d-none', 'is-success', 'is-error');
                 if (result.success) {
-                    successMsg.classList.remove('d-none', 'alert-danger');
-                    successMsg.classList.add('alert-success');
-                    msgText.innerText = result.message;
+                    feedback.classList.add('is-success');
+                    feedback.querySelector('i').className = 'bx bxs-check-circle fs-5';
+                    msgText.textContent = result.message;
                     this.reset();
+                    if (msgCounter) msgCounter.textContent = '0 / 1000';
                 } else {
-                    successMsg.classList.remove('d-none', 'alert-success');
-                    successMsg.classList.add('alert-danger');
-                    msgText.innerText = result.message;
+                    feedback.classList.add('is-error');
+                    feedback.querySelector('i').className = 'bx bxs-error-circle fs-5';
+                    msgText.textContent = result.message;
                 }
             } catch (err) {
-                successMsg.classList.remove('d-none', 'alert-success');
-                successMsg.classList.add('alert-danger');
-                msgText.innerText = "Có lỗi xảy ra kết nối. Vui lòng thử lại.";
+                feedback.classList.remove('d-none', 'is-success');
+                feedback.classList.add('is-error');
+                feedback.querySelector('i').className = 'bx bxs-error-circle fs-5';
+                msgText.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại hoặc gọi hotline.';
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'GỬI TIN NHẮN';
+                btn.innerHTML = "<i class='bx bxs-paper-plane me-2'></i><span>GỬI YÊU CẦU HỖ TRỢ</span>";
             }
-        };
+        });
     </script>
 }

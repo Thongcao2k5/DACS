@@ -2,10 +2,12 @@
 
 ## Tổng quan dự án
 
-**MotoShop** là website thương mại điện tử bán phụ tùng và dịch vụ xe máy (UI kiểu Shopee), được xây dựng bằng ASP.NET Core 9 MVC + SQL Server. Đây là đồ án đại học (DACS).
+**MotoShop** là website thương mại điện tử bán phụ tùng và dịch vụ xe máy (UI kiểu Shopee), được xây dựng bằng ASP.NET Core 9 MVC + PostgreSQL (Neon). Đây là đồ án đại học (DACS).
 
 - **Dev URL:** `https://localhost:7106`
-- **Database:** `MotorcycleShopDB` trên `MSI\SQLEXPRESS` (Windows Auth, TrustServerCertificate)
+- **Production URL (Render):** `https://dacs-pk3c.onrender.com/` (chi tiết xem [DEPLOY.md](DEPLOY.md))
+- **Database:** Neon PostgreSQL (`DATABASE_URL` trên Render, `dotnet user-secrets` ở local)
+- **Image Upload:** Cloudinary (cấu hình qua User Secrets / Env vars)
 - **Admin mặc định:** `admin@motoshop.vn / Admin@123`
 - **VNPay:** Đang dùng sandbox endpoint
 
@@ -47,7 +49,7 @@ src/
 |---|---|
 | Framework | ASP.NET Core 9.0 MVC |
 | ORM | EF Core 9.0 + Repository + UnitOfWork |
-| Database | SQL Server (MSI\SQLEXPRESS) |
+| Database | PostgreSQL (Neon) qua `Npgsql.EntityFrameworkCore.PostgreSQL` |
 | Auth | ASP.NET Core Identity (cookie 7 ngày, lockout 5 lần) |
 | Mapping | AutoMapper 14 |
 | Logging | Serilog (rolling file `Logs/log-.txt`, giữ 7 ngày) |
@@ -140,4 +142,5 @@ API: `Api/AccountApiController`, `Api/HomeApiController`
 | `src/MotoShop.Business/Mappings/MappingProfile.cs` | AutoMapper profiles |
 | `src/MotoShop/appsettings.json` | Config (DB, Email, VNPay, OAuth) |
 | `GEMINI.md` | Quy tắc Product/Variant (đọc trước khi sửa product) |
+| `DEPLOY.md` | Hướng dẫn deploy Render + Neon + Cloudinary & chạy local |
 | `BTcanlam.md` | Danh sách bug và việc cần làm |

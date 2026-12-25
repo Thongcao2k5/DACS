@@ -17,73 +17,30 @@
     </div>
 </div>
 
-<main class="container mb-5">
-    <div class="row g-4">
-        <!-- 2. SIDEBAR MENU (Left) -->
-        <aside class="col-lg-3">
-            <div class="account-sidebar">
-                <div class="d-flex align-items-center gap-3 mb-4 pb-4 border-bottom">
-                    <div style="width: 50px; height: 50px;">
-                        <img src="@(customer?.AvatarUrl ?? "/assets/img/avatars/default.png")" class="rounded-circle w-100 h-100 object-fit-cover" alt="User">
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-0">@customer?.FullName</h6>
-                        <p class="text-muted small mb-0">Thành viên</p>
-                    </div>
-                </div>
-                <ul class="account-nav">
-                    <li class="account-nav-item">
-                        <a href="/Account/Profile" class="account-nav-link">
-                            <i class='bx bx-user'></i> Thông tin cá nhân
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Order/Index" class="account-nav-link">
-                            <i class='bx bx-package'></i> Đơn hàng của tôi
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Address/Index" class="account-nav-link">
-                            <i class='bx bx-map'></i> Địa chỉ giao hàng
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Account/Wishlist" class="account-nav-link active">
-                            <i class='bx bx-heart'></i> Sản phẩm yêu thích
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a href="/Account/ChangePassword" class="account-nav-link">
-                            <i class='bx bx-lock-alt'></i> Đổi mật khẩu
-                        </a>
-                    </li>
-                    <li class="account-nav-item mt-3 pt-3 border-top">
-                        <form asp-action="Logout" asp-controller="Account" method="post" id="logoutForm">
-                            <a href="javascript:void(0)" class="account-nav-link text-danger" onclick="document.getElementById('logoutForm').submit()">
-                                <i class='bx bx-log-out'></i> Đăng xuất
-                            </a>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-        </aside>
+<main class="pf-page-canvas py-4">
+    <div class="container">
+        <div class="row g-4">
+            <!-- 2. SIDEBAR MENU (Left) -->
+            <aside class="col-lg-3">
+                <partial name="_AccountSidebar" />
+            </aside>
 
-        <!-- 3. MAIN CONTENT (Right) -->
-        <div class="col-lg-9">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="fw-bold mb-0 text-uppercase">SẢN PHẨM YÊU THÍCH (<span id="wishlistCount">@Model.Count()</span>)</h4>
-                @if (Model.Any())
-                {
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="clearWishlist()">
-                            <i class='bx bx-trash'></i> Xóa tất cả
-                        </button>
-                        <button class="btn btn-danger btn-sm rounded-pill px-3 fw-bold" onclick="addAllToCart(event)">
-                            <i class='bx bx-cart-add'></i> THÊM TẤT CẢ VÀO GIỎ
-                        </button>
-                    </div>
-                }
-            </div>
+            <!-- 3. MAIN CONTENT (Right) -->
+            <div class="col-lg-9">
+                <div class="pf-card mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <h4 class="fw-bold mb-0 text-uppercase">SẢN PHẨM YÊU THÍCH (<span id="wishlistCount">@Model.Count()</span>)</h4>
+                    @if (Model.Any())
+                    {
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="clearWishlist()">
+                                <i class='bx bx-trash'></i> Xóa tất cả
+                            </button>
+                            <button class="btn btn-danger btn-sm rounded-pill px-3 fw-bold" onclick="addAllToCart(event)">
+                                <i class='bx bx-cart-add'></i> THÊM TẤT CẢ VÀO GIỎ
+                            </button>
+                        </div>
+                    }
+                </div>
 
             @if (!Model.Any())
             {

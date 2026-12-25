@@ -1,153 +1,388 @@
 @model IEnumerable<MotoShop.Data.Models.Order>
+@using MotoShop.Data.Models
 @{
-    ViewData["Title"] = "Bảng điều khiển Admin";
+    ViewData["Title"] = "Bảng điều khiển";
     Layout = "_AdminLayout";
-    var revVsYes = (double)ViewBag.RevenueVsYesterday;
+
+    var revToday        = ViewBag.RevenueToday as decimal? ?? 0m;
+    var revVsYesterday  = ViewBag.RevenueVsYesterday as double? ?? 0d;
+    var revMonth        = ViewBag.RevenueThisMonth as decimal? ?? 0m;
+    var revGrowth       = ViewBag.RevenueGrowth as double? ?? 0d;
+    var orderRevMonth   = ViewBag.OrderRevenueThisMonth as decimal? ?? 0m;
+    var svcRevMonth     = ViewBag.ServiceRevenueThisMonth as decimal? ?? 0m;
+
+    var totalOrdersToday   = ViewBag.TotalOrdersToday as int? ?? 0;
+    var pendingOrdersToday = ViewBag.PendingOrdersToday as int? ?? 0;
+
+    var totalOrdersMonth     = ViewBag.TotalOrdersMonth as int? ?? 0;
+    var completedOrdersMonth = ViewBag.CompletedOrdersMonth as int? ?? 0;
+    var shippingOrdersMonth  = ViewBag.ShippingOrdersMonth as int? ?? 0;
+    var pendingOrdersMonth   = ViewBag.PendingOrdersMonth as int? ?? 0;
+    var cancelledOrdersMonth = ViewBag.CancelledOrdersMonth as int? ?? 0;
+
+    var totalCustomers    = ViewBag.TotalCustomers as int? ?? 0;
+    var newCustomersMonth = ViewBag.NewCustomersMonth as int? ?? 0;
+    var activeProducts    = ViewBag.ActiveProducts as int? ?? 0;
+
+    var pendingBookings = ViewBag.PendingBookingsCount as int? ?? 0;
+    var totalBookings   = ViewBag.TotalBookingsMonth as int? ?? 0;
+    var unreadChats     = ViewBag.UnreadChatsCount as int? ?? 0;
+    var lowStockCount   = ViewBag.LowStockCount as int? ?? 0;
+
+    var lowStockList   = ViewBag.LowStockVariants as List<ProductVariant> ?? new List<ProductVariant>();
+    var topProducts    = ViewBag.TopProducts as List<Product> ?? new List<Product>();
+    var recentBookings = ViewBag.RecentBookings as List<ServiceBooking> ?? new List<ServiceBooking>();
+
+    var chartLabelsJson  = ViewBag.ChartLabelsJson as string ?? "[]";
+    var orderChartJson   = ViewBag.OrderChartJson as string ?? "[]";
+    var serviceChartJson = ViewBag.ServiceChartJson as string ?? "[]";
+
+    var completionRate = totalOrdersMonth > 0 ? (int)Math.Round(completedOrdersMonth * 100.0 / totalOrdersMonth) : 0;
+    var orderSharePct  = revMonth > 0 ? (int)Math.Round(orderRevMonth * 100m / revMonth) : 0;
+    var svcSharePct    = revMonth > 0 ? Math.Max(0, 100 - orderSharePct) : 0;
 }
 
-<div class="container-xxl flex-grow-1 container-p-y">
-    <div class="row">
-        <!-- 1. CHÀO MỪNG & THỐNG KÊ NHANH -->
-        <div class="col-lg-8 mb-4 order-0">
-            <div class="card shadow-none border-0 bg-primary text-white overflow-hidden rounded-4">
-                <div class="d-flex align-items-end row">
-                    <div class="col-sm-7">
-                        <div class="card-body py-5 ps-4">
-                            <h5 class="card-title text-white fw-bold mb-3">Xin chào Admin! 🎉</h5>
-                            <p class="mb-4">Doanh thu hôm nay đã tăng <span class="fw-bold">@revVsYes.ToString("0.0")%</span> so với hôm qua. Hãy kiểm tra các đơn hàng mới nhất bên dưới.</p>
-                            <a href="/Admin/Order" class="btn btn-white btn-sm fw-bold rounded-pill px-4 text-primary shadow-sm">XEM ĐƠN HÀNG</a>
-                        </div>
-                    </div>
-                    <div class="col-sm-5 text-center text-sm-left">
-                        <div class="card-body pb-0 px-0 px-md-4">
-                            <img src="/assets/img/illustrations/man-with-laptop-light.png" height="180" alt="View Badge User">
-                        </div>
-                    </div>
-                </div>
+@section Styles {
+    <link rel="stylesheet" href="/assets/vendor/libs/apex-charts/apex-charts.css" />
+    <style>
+        .adm-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #141417 0%, #1d1e26 55%, #2b1319 100%);
+            color: #fff;
+            padding: 26px 28px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+        }
+        .adm-hero-glow {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            right: -60px;
+            top: -100px;
+            border-radius: 50%;
+            background: rgba(230, 0, 35, 0.25);
+            filter: blur(60px);
+            pointer-events: none;
+        }
+        .adm-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.09);
+            border: 1px solid rgba(255,255,255,0.14);
+            color: #fda4af;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+        .adm-btn-red {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #E60023;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: background 0.18s ease;
+        }
+        .adm-btn-red:hover { background: #c2001d; color: #fff; }
+        .adm-btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: background 0.18s ease;
+        }
+        .adm-btn-ghost:hover { background: rgba(255,255,255,0.18); color: #fff; }
+
+        .adm-kpi-card {
+            background: #fff;
+            border: 1px solid #eceef2;
+            border-radius: 16px;
+            padding: 18px 20px;
+            height: 100%;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .adm-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07); }
+        .adm-kpi-ic {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .ic-red   { background: #fff1f2; color: #E60023; }
+        .ic-green { background: #ecfdf5; color: #059669; }
+        .ic-blue  { background: #eff6ff; color: #2563eb; }
+        .ic-amber { background: #fffbeb; color: #d97706; }
+
+        .adm-card {
+            background: #fff;
+            border: 1px solid #eceef2;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+        }
+        .adm-card-head {
+            padding: 18px 22px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .adm-card-title { font-size: 15.5px; font-weight: 800; color: #111827; margin: 0; }
+        .adm-link-all { font-size: 12.5px; font-weight: 700; color: #E60023; text-decoration: none; }
+        .adm-link-all:hover { color: #b91c1c; }
+
+        .adm-table thead th {
+            background: #f8f9fb;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: #6b7280;
+            padding: 11px 18px;
+            border-top: 1px solid #f1f5f9;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .adm-table tbody td { padding: 13px 18px; font-size: 13.5px; border-color: #f3f4f6; }
+
+        .adm-status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .st-completed { background: #ecfdf5; color: #059669; }
+        .st-shipping  { background: #eff6ff; color: #2563eb; }
+        .st-confirmed { background: #e0f2fe; color: #0369a1; }
+        .st-pending   { background: #fef3c7; color: #b45309; }
+        .st-cancelled { background: #fef2f2; color: #dc2626; }
+
+        .adm-list-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 18px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .adm-list-row:last-child { border-bottom: none; }
+        .adm-prod-thumb {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #f8f9fb;
+            border: 1px solid #eee;
+            flex-shrink: 0;
+        }
+        .adm-alert-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+    </style>
+}
+
+@* ── 1. EXECUTIVE HERO & ACTION SHORTCUTS ── *@
+<section class="adm-hero mb-4">
+    <div class="adm-hero-glow"></div>
+    <div class="row align-items-center g-4 position-relative">
+        <div class="col-lg-7">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="adm-pill"><i class="bx bxs-dashboard"></i> TRUNG TÂM ĐIỀU HÀNH MOTOSHOP</span>
+                <span class="small text-white-50">Cập nhật @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+            <h3 class="text-white fw-bold mb-2">Xin chào Admin! Tổng quan kinh doanh hôm nay</h3>
+            <p class="text-white-50 mb-3" style="font-size: 14px;">
+                Doanh thu hôm nay đạt <strong class="text-white">@revToday.ToString("N0")đ</strong>
+                (<span class="@(revVsYesterday >= 0 ? "text-success" : "text-danger") fw-bold">@(revVsYesterday >= 0 ? "+" : "")@revVsYesterday.ToString("0.0")%</span> so với hôm qua).
+                Tháng @DateTime.Now.Month đã đạt <strong class="text-white">@revMonth.ToString("N0")đ</strong>.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/Admin/Order" class="adm-btn-red">
+                    <i class="bx bx-cart"></i> Quản lý đơn hàng
+                    @if (pendingOrdersToday > 0)
+                    {
+                        <span class="badge bg-white text-danger rounded-pill ms-1">@pendingOrdersToday</span>
+                    }
+                </a>
+                <a href="/Admin/Booking" class="adm-btn-ghost">
+                    <i class="bx bx-calendar-check"></i> Lịch đặt xưởng
+                    @if (pendingBookings > 0)
+                    {
+                        <span class="badge bg-danger text-white rounded-pill ms-1">@pendingBookings</span>
+                    }
+                </a>
+                <a href="/Admin/Product/Create" class="adm-btn-ghost">
+                    <i class="bx bx-plus-circle"></i> Thêm sản phẩm
+                </a>
             </div>
         </div>
 
-        <div class="col-lg-4 col-md-4 order-1">
-            <div class="row">
-                <div class="col-lg-6 col-md-12 col-6 mb-4">
-                    <div class="card shadow-sm border-0 rounded-4">
-                        <div class="card-body">
-                            <div class="card-title d-flex align-items-start justify-content-between">
-                                <div class="avatar flex-shrink-0">
-                                    <span class="avatar-initial rounded bg-label-success"><i class="bx bx-dollar"></i></span>
-                                </div>
-                            </div>
-                            <span class="fw-semibold d-block mb-1">Doanh thu</span>
-                            <h4 class="card-title mb-2 fw-bold">@(((decimal)ViewBag.RevenueToday).ToString("N0"))</h4>
-                            <small class="@(revVsYes >= 0 ? "text-success" : "text-danger") fw-semibold">
-                                <i class="bx bx-up-arrow-alt"></i> @revVsYes.ToString("0.0")%
-                            </small>
-                        </div>
-                    </div>
+        <div class="col-lg-5">
+            <div class="row g-2">
+                <div class="col-6">
+                    <a href="/Admin/Order?status=Pending" class="d-block p-3 rounded-3 text-decoration-none" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="text-white-50 small">Đơn chờ xử lý (tháng)</div>
+                        <div class="fs-4 fw-bold text-white">@pendingOrdersMonth</div>
+                    </a>
                 </div>
-                <div class="col-lg-6 col-md-12 col-6 mb-4">
-                    <div class="card shadow-sm border-0 rounded-4">
-                        <div class="card-body">
-                            <div class="card-title d-flex align-items-start justify-content-between">
-                                <div class="avatar flex-shrink-0">
-                                    <span class="avatar-initial rounded bg-label-info"><i class="bx bx-cart"></i></span>
-                                </div>
-                            </div>
-                            <span class="fw-semibold d-block mb-1">Đơn hôm nay</span>
-                            <h4 class="card-title mb-2 fw-bold">@ViewBag.TotalOrdersToday</h4>
-                            <small class="text-info fw-semibold"><i class='bx bx-time-five'></i> @ViewBag.PendingOrdersToday chờ</small>
-                        </div>
-                    </div>
+                <div class="col-6">
+                    <a href="/Admin/Booking" class="d-block p-3 rounded-3 text-decoration-none" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="text-white-50 small">Lịch hẹn cần duyệt</div>
+                        <div class="fs-4 fw-bold text-warning">@pendingBookings</div>
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="/Admin/Inventory" class="d-block p-3 rounded-3 text-decoration-none" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="text-white-50 small">SKU sắp hết hàng</div>
+                        <div class="fs-4 fw-bold @(lowStockCount > 0 ? "text-danger" : "text-success")">@lowStockCount</div>
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="/Admin/Chat" class="d-block p-3 rounded-3 text-decoration-none" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="text-white-50 small">Tin nhắn chưa đọc</div>
+                        <div class="fs-4 fw-bold text-info">@unreadChats</div>
+                    </a>
                 </div>
             </div>
         </div>
     </div>
+</section>
 
-    <div class="row">
-        <!-- 2. ĐƠN HÀNG GẦN ĐÂY -->
-        <div class="col-md-12 col-lg-8 order-2 mb-4">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-header bg-white py-4 border-0">
-                    <h5 class="mb-0 fw-bold"><i class='bx bx-history me-2'></i>ĐƠN HÀNG GẦN ĐÂY</h5>
+@* ── 2. 4 KPI CARDS ── *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-semibold">Doanh thu tháng @DateTime.Now.Month</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-dark">@revMonth.ToString("N0")đ</h4>
                 </div>
-                <div class="table-responsive text-nowrap">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Mã đơn</th>
-                                <th>Khách hàng</th>
-                                <th>Tổng tiền</th>
-                                <th>Trạng thái</th>
-                                <th>Ngày đặt</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var o in Model)
-                            {
-                                <tr>
-                                    <td class="fw-bold"><a href="/Admin/Order/Details/@o.OrderId">#@o.OrderCode</a></td>
-                                    <td>@(o.Customer?.FullName ?? "N/A")</td>
-                                    <td class="text-danger fw-bold">@o.TotalAmount.ToString("N0")đ</td>
-                                    <td>
-                                        @{
-                                            var statusClass = o.Status switch {
-                                                "Completed" => "bg-label-success",
-                                                "Pending" => "bg-label-warning",
-                                                "Cancelled" => "bg-label-danger",
-                                                _ => "bg-label-primary"
-                                            };
-                                        }
-                                        <span class="badge @statusClass">@o.Status</span>
-                                    </td>
-                                    <td class="small">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer bg-white text-center py-3 border-0">
-                    <a href="/Admin/Order" class="btn btn-link text-primary fw-bold text-decoration-none">Xem tất cả đơn hàng <i class='bx bx-right-arrow-alt'></i></a>
-                </div>
+                <span class="adm-kpi-ic ic-red"><i class="bx bx-dollar-circle"></i></span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small">
+                <span class="@(revGrowth >= 0 ? "text-success" : "text-danger") fw-bold">
+                    <i class="bx @(revGrowth >= 0 ? "bx-trending-up" : "bx-trending-down") me-1"></i>@(revGrowth >= 0 ? "+" : "")@revGrowth.ToString("0.0")%
+                </span>
+                <span class="text-muted">so với tháng trước</span>
             </div>
         </div>
+    </div>
 
-        <!-- 3. THỐNG KÊ TỔNG QUAN -->
-        <div class="col-md-12 col-lg-4 order-3 mb-4">
-            <div class="card h-100 shadow-sm border-0 rounded-4">
-                <div class="card-header bg-white py-4 border-0">
-                    <h5 class="mb-0 fw-bold"><i class='bx bx-stats me-2'></i>CHỈ SỐ THÁNG NÀY</h5>
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-semibold">Đơn hàng tháng này</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-dark">@totalOrdersMonth đơn</h4>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="avatar bg-label-primary rounded p-2 me-3"><i class="bx bx-user fs-3"></i></div>
-                        <div class="flex-grow-1">
-                            <h6 class="mb-0 fw-bold">Tổng khách hàng</h6>
-                            <small class="text-muted">Trên toàn hệ thống</small>
-                        </div>
-                        <div class="fw-bold fs-5">@ViewBag.TotalCustomers</div>
+                <span class="adm-kpi-ic ic-blue"><i class="bx bx-package"></i></span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small">
+                <span class="text-primary fw-bold">Hôm nay: @totalOrdersToday đơn</span>
+                <span class="text-muted">Hoàn thành @completionRate%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-semibold">Dịch vụ xưởng tháng @DateTime.Now.Month</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-dark">@totalBookings lịch</h4>
+                </div>
+                <span class="adm-kpi-ic ic-amber"><i class="bx bx-wrench"></i></span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small">
+                <span class="text-warning fw-bold">@pendingBookings chờ xử lý</span>
+                <span class="text-muted">DT: @svcRevMonth.ToString("N0")đ</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="adm-kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-semibold">Khách hàng &amp; Sản phẩm</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-dark">@totalCustomers KH</h4>
+                </div>
+                <span class="adm-kpi-ic ic-green"><i class="bx bx-group"></i></span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small">
+                <span class="text-success fw-bold">+@newCustomersMonth mới tháng này</span>
+                <span class="text-muted">@activeProducts SP đang bán</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── 3. CHARTS ROW (ApexCharts) ── *@
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="adm-card h-100">
+            <div class="adm-card-head border-bottom pb-3">
+                <div>
+                    <h5 class="adm-card-title">Doanh thu 7 ngày gần nhất</h5>
+                    <small class="text-muted">Tách riêng doanh thu bán phụ tùng (Đơn hoàn thành) &amp; dịch vụ xưởng</small>
+                </div>
+                <a href="/Admin/Report/Revenue" class="adm-link-all">Báo cáo chi tiết <i class="bx bx-right-arrow-alt"></i></a>
+            </div>
+            <div class="p-3">
+                <div id="revChart" style="min-height: 290px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="adm-card h-100 d-flex flex-column">
+            <div class="adm-card-head border-bottom pb-3">
+                <div>
+                    <h5 class="adm-card-title">Đơn hàng tháng @DateTime.Now.Month</h5>
+                    <small class="text-muted">Phân bổ trạng thái (@totalOrdersMonth đơn)</small>
+                </div>
+            </div>
+            <div class="p-3 flex-grow-1 d-flex flex-column justify-content-between">
+                <div id="orderDonutChart" style="min-height: 220px;"></div>
+
+                <div class="pt-3 mt-2 border-top">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Tỷ trọng doanh thu tháng</span>
+                        <span class="fw-bold text-dark">SP @orderSharePct% · DV @svcSharePct%</span>
                     </div>
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="avatar bg-label-warning rounded p-2 me-3"><i class="bx bx-package fs-3"></i></div>
-                        <div class="flex-grow-1">
-                            <h6 class="mb-0 fw-bold">Sản phẩm đang bán</h6>
-                            <small class="text-muted">Sản phẩm đang hiển thị</small>
-                        </div>
-                        <div class="fw-bold fs-5">@ViewBag.ActiveProducts</div>
+                    <div class="progress" style="height: 8px; border-radius: 999px;">
+                        <div class="progress-bar bg-danger" style="width: @orderSharePct%" title="Phụ tùng"></div>
+                        <div class="progress-bar bg-warning" style="width: @svcSharePct%" title="Dịch vụ"></div>
                     </div>
-                    <hr>
-                    <div class="mt-4">
-                        <h6 class="fw-bold mb-3">Hiệu suất đơn hàng tháng @DateTime.Now.Month</h6>
-                        <div class="d-flex justify-content-between mb-2">
-                            <span class="small">Đã hoàn thành</span>
-                            <span class="fw-bold">@ViewBag.CompletedOrdersMonth / @ViewBag.TotalOrdersMonth</span>
-                        </div>
-                        <div class="progress" style="height: 10px;">
-                            @{
-                                var completionRate = ViewBag.TotalOrdersMonth > 0 ? (int)(ViewBag.CompletedOrdersMonth * 100 / ViewBag.TotalOrdersMonth) : 0;
-                            }
-                            <div class="progress-bar bg-success" style="width: @completionRate%"></div>
-                        </div>
-                        <p class="x-small text-muted mt-2">Tỷ lệ hoàn thành: @completionRate%</p>
+                    <div class="d-flex justify-content-between mt-2" style="font-size: 11.5px;">
+                        <span class="text-muted"><i class="bx bxs-circle text-danger me-1"></i>Phụ tùng: @orderRevMonth.ToString("N0")đ</span>
+                        <span class="text-muted"><i class="bx bxs-circle text-warning me-1"></i>Dịch vụ: @svcRevMonth.ToString("N0")đ</span>
                     </div>
                 </div>
             </div>
@@ -155,15 +390,237 @@
     </div>
 </div>
 
-<style>
-    .rounded-4 { border-radius: 1rem !important; }
-    .btn-white { background: white; color: var(--bs-primary); border: none; }
-    .btn-white:hover { background: #f8f9fa; color: var(--bs-primary); }
-    .avatar-initial { width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; }
-    .bg-label-success { background-color: #e8fadf !important; color: #71dd37 !important; }
-    .bg-label-info { background-color: #d7f5fc !important; color: #03c3ec !important; }
-    .bg-label-primary { background-color: #e7e7ff !important; color: #696cff !important; }
-    .bg-label-warning { background-color: #fff2e2 !important; color: #ffab00 !important; }
-    .bg-label-danger { background-color: #ffe5e5 !important; color: #ff3e1d !important; }
-    .x-small { font-size: 11px; }
-</style>
+@* ── 4. OPERATIONAL QUEUES ── *@
+<div class="row g-4">
+    @* Recent Orders *@
+    <div class="col-lg-7">
+        <div class="adm-card h-100 overflow-hidden">
+            <div class="adm-card-head">
+                <h5 class="adm-card-title"><i class="bx bx-receipt text-danger me-2"></i>Đơn hàng gần đây</h5>
+                <a href="/Admin/Order" class="adm-link-all">Xem tất cả <i class="bx bx-right-arrow-alt"></i></a>
+            </div>
+            <div class="table-responsive text-nowrap">
+                <table class="table table-hover adm-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Tổng tiền</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày đặt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var o in Model)
+                            {
+                                var stClass = o.Status switch
+                                {
+                                    "Completed" or "DaHoanThanh" or "Delivered" => "st-completed",
+                                    "Shipping" or "DangGiao" => "st-shipping",
+                                    "Confirmed" => "st-confirmed",
+                                    "Cancelled" or "DaHuy" => "st-cancelled",
+                                    _ => "st-pending"
+                                };
+                                var stLabel = o.Status switch
+                                {
+                                    "Completed" or "DaHoanThanh" or "Delivered" => "Hoàn thành",
+                                    "Shipping" or "DangGiao" => "Đang giao",
+                                    "Confirmed" => "Đã xác nhận",
+                                    "Cancelled" or "DaHuy" => "Đã hủy",
+                                    "Processing" => "Đang chuẩn bị",
+                                    _ => "Chờ xử lý"
+                                };
+                                <tr>
+                                    <td class="fw-bold">
+                                        <a href="/Admin/Order/Details/@o.OrderId" class="text-dark text-decoration-none">#@(o.OrderCode ?? $"MS-{o.OrderId}")</a>
+                                    </td>
+                                    <td>@(o.Customer?.FullName ?? "Khách vãng lai")</td>
+                                    <td class="text-danger fw-bold">@o.TotalAmount.ToString("N0")đ</td>
+                                    <td><span class="adm-status-pill @stClass">@stLabel</span></td>
+                                    <td class="small text-muted">@o.OrderDate.ToString("dd/MM HH:mm")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="5" class="text-center py-4 text-muted">Chưa có đơn hàng nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* Bookings + Low Stock / Top Products *@
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        @* Recent Service Bookings *@
+        <div class="adm-card overflow-hidden">
+            <div class="adm-card-head border-bottom pb-3">
+                <h5 class="adm-card-title"><i class="bx bx-calendar-event text-warning me-2"></i>Lịch đặt dịch vụ mới</h5>
+                <a href="/Admin/Booking" class="adm-link-all">Quản lý <i class="bx bx-right-arrow-alt"></i></a>
+            </div>
+            @if (recentBookings.Any())
+            {
+                foreach (var b in recentBookings)
+                {
+                    var bClass = b.Status switch
+                    {
+                        "Completed" or "DaHoanThanh" => "st-completed",
+                        "Confirmed" or "InProgress" => "st-shipping",
+                        "Cancelled" => "st-cancelled",
+                        _ => "st-pending"
+                    };
+                    var bLabel = b.Status switch
+                    {
+                        "Completed" or "DaHoanThanh" => "Hoàn thành",
+                        "Confirmed" => "Đã xác nhận",
+                        "InProgress" => "Đang làm",
+                        "Cancelled" => "Đã hủy",
+                        _ => "Chờ duyệt"
+                    };
+                    <div class="adm-list-row">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-bold text-dark small text-truncate">@(b.Service?.ServiceName ?? "Dịch vụ xưởng")</div>
+                            <div class="text-muted" style="font-size: 12px;">
+                                @(b.CustomerFullName ?? "Khách hàng") · @(b.ServiceDate?.ToString("dd/MM HH:mm") ?? b.BookingDate.ToString("dd/MM HH:mm"))
+                            </div>
+                        </div>
+                        <span class="adm-status-pill @bClass">@bLabel</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted small">Chưa có lịch hẹn dịch vụ nào.</div>
+            }
+        </div>
+
+        @* Low Stock Alert & Top Products *@
+        <div class="adm-card overflow-hidden">
+            <div class="adm-card-head border-bottom pb-3">
+                <h5 class="adm-card-title">
+                    <i class="bx @(lowStockList.Any() ? "bx-error-circle text-danger" : "bx-trophy text-success") me-2"></i>
+                    @(lowStockList.Any() ? "Cảnh báo tồn kho thấp" : "Top sản phẩm bán chạy")
+                </h5>
+                <a href="@(lowStockList.Any() ? "/Admin/Inventory" : "/Admin/Report/TopProducts")" class="adm-link-all">
+                    Chi tiết <i class="bx bx-right-arrow-alt"></i>
+                </a>
+            </div>
+
+            @if (lowStockList.Any())
+            {
+                foreach (var v in lowStockList)
+                {
+                    <div class="adm-list-row">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-bold text-dark small text-truncate">@v.Product?.ProductName (@v.VariantName)</div>
+                            <div class="text-muted" style="font-size: 12px;">SKU: @(v.SKU ?? "N/A") · Mức tối thiểu: @v.MinStockLevel</div>
+                        </div>
+                        <span class="adm-status-pill @(v.StockQuantity <= 0 ? "st-cancelled" : "st-pending")">
+                            @(v.StockQuantity <= 0 ? "Hết hàng" : $"Còn {v.StockQuantity}")
+                        </span>
+                    </div>
+                }
+            }
+            else if (topProducts.Any())
+            {
+                foreach (var p in topProducts)
+                {
+                    var thumb = p.Images?.FirstOrDefault(i => i.IsPrimary)?.ImageUrl ?? p.Images?.FirstOrDefault()?.ImageUrl ?? "/assets/img/elements/18.jpg";
+                    <div class="adm-list-row">
+                        <img src="@thumb" class="adm-prod-thumb" alt="@p.ProductName" onerror="this.src='/assets/img/elements/18.jpg'" />
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-bold text-dark small text-truncate">@p.ProductName</div>
+                            <div class="text-muted" style="font-size: 12px;">@(p.Brand?.BrandName ?? "MotoShop")</div>
+                        </div>
+                        <span class="adm-status-pill st-completed">@p.SoldCount đã bán</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="/assets/vendor/libs/apex-charts/apexcharts.js"></script>
+    <script>
+        (function () {
+            const labels = @Html.Raw(chartLabelsJson);
+            const orderSeries = @Html.Raw(orderChartJson);
+            const serviceSeries = @Html.Raw(serviceChartJson);
+
+            const revEl = document.querySelector('#revChart');
+            if (revEl && typeof ApexCharts !== 'undefined') {
+                new ApexCharts(revEl, {
+                    chart: {
+                        type: 'area',
+                        height: 290,
+                        toolbar: { show: false },
+                        fontFamily: 'inherit'
+                    },
+                    colors: ['#E60023', '#f59e0b'],
+                    series: [
+                        { name: 'Đơn hàng phụ tùng', data: orderSeries },
+                        { name: 'Dịch vụ xưởng', data: serviceSeries }
+                    ],
+                    stroke: { curve: 'smooth', width: 2.5 },
+                    fill: {
+                        type: 'gradient',
+                        gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05 }
+                    },
+                    dataLabels: { enabled: false },
+                    xaxis: { categories: labels, axisBorder: { show: false } },
+                    yaxis: {
+                        labels: {
+                            formatter: function (val) {
+                                if (val >= 1000000) return (val / 1000000).toFixed(1) + 'tr';
+                                if (val >= 1000) return Math.round(val / 1000) + 'k';
+                                return val;
+                            }
+                        }
+                    },
+                    tooltip: {
+                        y: {
+                            formatter: function (val) {
+                                return Number(val || 0).toLocaleString('vi-VN') + 'đ';
+                            }
+                        }
+                    },
+                    legend: { position: 'top', horizontalAlign: 'right' },
+                    grid: { borderColor: '#f1f5f9', strokeDashArray: 4 }
+                }).render();
+            }
+
+            const donutEl = document.querySelector('#orderDonutChart');
+            if (donutEl && typeof ApexCharts !== 'undefined') {
+                const counts = [@completedOrdersMonth, @shippingOrdersMonth, @pendingOrdersMonth, @cancelledOrdersMonth];
+                const total = counts.reduce((a, b) => a + b, 0);
+                new ApexCharts(donutEl, {
+                    chart: { type: 'donut', height: 225, fontFamily: 'inherit' },
+                    labels: ['Hoàn thành', 'Đang giao', 'Chờ xử lý', 'Đã hủy'],
+                    series: total > 0 ? counts : [1, 0, 0, 0],
+                    colors: total > 0 ? ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'] : ['#e5e7eb'],
+                    dataLabels: { enabled: false },
+                    legend: { position: 'bottom', fontSize: '12px' },
+                    plotOptions: {
+                        pie: {
+                            donut: {
+                                size: '68%',
+                                labels: {
+                                    show: true,
+                                    total: {
+                                        show: true,
+                                        label: 'Tổng đơn',
+                                        formatter: function () { return total; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }).render();
+            }
+        })();
+    </script>
+}

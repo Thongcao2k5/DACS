@@ -15,81 +15,40 @@
     </div>
 </div>
 
-<main class="container mb-5">
-    <div class="row g-4">
-        <!-- SIDEBAR MENU (Left) -->
-        <aside class="col-lg-3">
-            <div class="account-sidebar">
-                @{
-                    var customer = ViewBag.Customer as MotoShop.Data.Models.Customer;
-                    var avatarUrl = customer?.AvatarUrl ?? "/assets/img/avatars/1.png";
-                    var fullName = customer?.FullName ?? "Tài khoản của tôi";
-                }
-                <!-- Thông tin User -->
-                <div class="d-flex align-items-center gap-3 mb-4 pb-4 border-bottom">
-                    <div style="width: 50px; height: 50px;">
-                        <img src="@avatarUrl" class="rounded-circle w-100 h-100 object-fit-cover" alt="User">
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-0">@fullName</h6>
-                        <p class="text-muted small mb-0">Thành viên</p>
+<main class="pf-page-canvas py-4">
+    <div class="container">
+        <div class="row g-4">
+            <!-- SIDEBAR MENU (Left) -->
+            <aside class="col-lg-3">
+                <partial name="_AccountSidebar" />
+            </aside>
+
+            <!-- MAIN CONTENT (Right) -->
+            <div class="col-lg-9">
+                <div class="pf-card mb-4 pb-3">
+                    <h4 class="fw-bold mb-3 text-uppercase">ĐƠN HÀNG CỦA TÔI</h4>
+
+                    <!-- 1. Tab lọc -->
+                    <div class="order-filter-tabs mb-0 border-bottom-0 pb-0">
+                        <a asp-action="Index" asp-route-status="all" class="order-filter-link @(Model.CurrentStatus == "all" ? "active" : "")">Tất cả</a>
+                        <a asp-action="Index" asp-route-status="DangXuLy" class="order-filter-link @(Model.CurrentStatus == "DangXuLy" ? "active" : "")">Đang xử lý</a>
+                        <a asp-action="Index" asp-route-status="DangGiao" class="order-filter-link @(Model.CurrentStatus == "DangGiao" ? "active" : "")">Đang giao</a>
+                        <a asp-action="Index" asp-route-status="DaHoanThanh" class="order-filter-link @(Model.CurrentStatus == "DaHoanThanh" ? "active" : "")">Đã nhận</a>
+                        <a asp-action="Index" asp-route-status="DaHuy" class="order-filter-link @(Model.CurrentStatus == "DaHuy" ? "active" : "")">Đã hủy</a>
                     </div>
                 </div>
-                <ul class="account-nav">
-                    <li class="account-nav-item">
-                        <a asp-controller="Account" asp-action="Profile" class="account-nav-link">
-                            <i class='bx bx-user'></i> Thông tin cá nhân
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a asp-controller="Order" asp-action="Index" class="account-nav-link active">
-                            <i class='bx bx-package'></i> Đơn hàng của tôi
-                        </a>
-                    </li>
-                    <li class="account-nav-item">
-                        <a asp-controller="Service" asp-action="MyBookings" class="account-nav-link">
-                            <i class='bx bx-calendar-check'></i> Lịch hẹn của tôi
-                        </a>
-                    </li>
-                    <li class="account-nav-item"><a asp-controller="Account" asp-action="AddressBook" class="account-nav-link"><i class='bx bx-map'></i> Địa chỉ giao hàng</a></li>
-                    <li class="account-nav-item"><a asp-controller="Account" asp-action="Wishlist" class="account-nav-link"><i class='bx bx-heart'></i> Sản phẩm yêu thích</a></li>
-                    <li class="account-nav-item"><a asp-controller="Account" asp-action="ChangePassword" class="account-nav-link"><i class='bx bx-lock-alt'></i> Đổi mật khẩu</a></li>
-                    <li class="account-nav-item mt-3 pt-3 border-top">
-                        <form asp-controller="Account" asp-action="Logout" method="post" id="logoutForm">
-                            <a href="javascript:void(0)" class="account-nav-link text-danger" onclick="document.getElementById('logoutForm').submit();">
-                                <i class='bx bx-log-out'></i> Đăng xuất
-                            </a>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-        </aside>
 
-        <!-- MAIN CONTENT (Right) -->
-        <div class="col-lg-9">
-            <h4 class="fw-bold mb-4 text-uppercase">ĐƠN HÀNG CỦA TÔI</h4>
-
-            <!-- 1. Tab lọc (PHẦN 4.1) -->
-            <div class="order-filter-tabs mb-4">
-                <a asp-action="Index" asp-route-status="all" class="order-filter-link @(Model.CurrentStatus == "all" ? "active" : "")">Tất cả</a>
-                <a asp-action="Index" asp-route-status="DangXuLy" class="order-filter-link @(Model.CurrentStatus == "DangXuLy" ? "active" : "")">Đang xử lý</a>
-                <a asp-action="Index" asp-route-status="DangGiao" class="order-filter-link @(Model.CurrentStatus == "DangGiao" ? "active" : "")">Đang giao</a>
-                <a asp-action="Index" asp-route-status="DaHoanThanh" class="order-filter-link @(Model.CurrentStatus == "DaHoanThanh" ? "active" : "")">Đã nhận</a>
-                <a asp-action="Index" asp-route-status="DaHuy" class="order-filter-link @(Model.CurrentStatus == "DaHuy" ? "active" : "")">Đã hủy</a>
-            </div>
-
-            <!-- Orders List -->
-            <div id="ordersList">
-                <!-- 3. Nếu không có đơn hàng nào (PHẦN 4.3) -->
-                @if (!Model.Orders.Any())
-                {
-                    <div class="text-center py-5">
-                        <i class='bx bx-receipt fs-1 text-muted mb-3'></i>
-                        <h5 class="fw-bold">Bạn chưa có đơn hàng nào</h5>
-                        <p class="text-muted mb-4">Hãy khám phá thêm nhiều phụ tùng chất lượng tại MotoShop nhé!</p>
-                        <a asp-controller="Product" asp-action="Index" class="btn btn-danger rounded-pill px-5 fw-bold">MUA SẮM NGAY</a>
-                    </div>
-                }
+                <!-- Orders List -->
+                <div id="ordersList">
+                    @if (!Model.Orders.Any())
+                    {
+                        <div class="pf-card pf-empty-box">
+                            <i class='bx bx-receipt'></i>
+                            <h5 class="fw-bold">Bạn chưa có đơn hàng nào</h5>
+                            <p class="text-muted small mb-4">Hãy khám phá thêm nhiều phụ tùng chất lượng tại MotoShop nhé!</p>
+                            <a asp-controller="Product" asp-action="Index" class="btn btn-danger rounded-pill px-5 fw-bold">MUA SẮM NGAY</a>
+                        </div>
+                    }
                 else
                 {
                     <!-- 2. Vòng lặp đơn hàng (PHẦN 4.2) -->
@@ -163,7 +122,8 @@
                             </ul>
                         </nav>
                     }
-                }
+                    }
+                </div>
             </div>
         </div>
     </div>
@@ -303,38 +263,4 @@
             return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
         }
     </script>
-    
-    <style>
-        .order-filter-tabs {
-            display: flex;
-            gap: 1rem;
-            border-bottom: 2px solid #f1f1f1;
-            overflow-x: auto;
-        }
-        .order-filter-link {
-            padding: 10px 15px;
-            text-decoration: none;
-            color: #666;
-            font-weight: 600;
-            border-bottom: 3px solid transparent;
-            white-space: nowrap;
-        }
-        .order-filter-link:hover, .order-filter-link.active {
-            color: #dc3545;
-            border-bottom-color: #dc3545;
-        }
-        .order-item-card {
-            border: 1px solid #eee;
-            border-radius: 12px;
-            overflow: hidden;
-            transition: transform 0.2s;
-        }
-        .order-item-card:hover {
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-        }
-        .badge-warning { background-color: #ffc107; color: #000; }
-        .badge-info { background-color: #0dcaf0; color: #fff; }
-        .badge-success { background-color: #198754; color: #fff; }
-        .badge-danger { background-color: #dc3545; color: #fff; }
-    </style>
 }

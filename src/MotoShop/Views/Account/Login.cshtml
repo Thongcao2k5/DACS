@@ -36,17 +36,28 @@
 
                 <div class="mb-3">
                     <label asp-for="Email" class="form-label fw-bold small">Email *</label>
-                    <input asp-for="Email" class="form-control rounded-pill px-4 py-2" placeholder="Nhập email của bạn" required>
+                    <input asp-for="Email" id="emailInput" class="form-control rounded-pill px-4 py-2" value="@(Model?.Email ?? "user@motoshop.vn")" placeholder="user@motoshop.vn" required>
                 </div>
                 
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label fw-bold small">Mật khẩu *</label>
                     <div class="input-group">
-                        <input asp-for="Password" id="passwordInput" class="form-control rounded-pill-start px-4 py-2" placeholder="Nhập mật khẩu" required>
+                        <input asp-for="Password" id="passwordInput" class="form-control rounded-pill-start px-4 py-2" value="User@123" placeholder="User@123" required>
                         <button class="btn btn-outline-secondary rounded-pill-end px-3" type="button" onclick="togglePasswordVisibility()">
                             <i class='bx bx-hide' id="toggleIcon"></i>
                         </button>
                     </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3 border bg-light small">
+                    <div>
+                        <span class="badge bg-danger-subtle text-danger fw-bold me-1">DEMO SẴN</span>
+                        <span class="text-dark fw-semibold">user@motoshop.vn</span>
+                        <span class="text-muted">/ User@123</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="fillDemoUser()">
+                        Điền lại
+                    </button>
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-4 small">
@@ -99,6 +110,13 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
+        function fillDemoUser() {
+            const emailEl = document.getElementById('emailInput');
+            const passEl = document.getElementById('passwordInput');
+            if (emailEl) emailEl.value = 'user@motoshop.vn';
+            if (passEl) passEl.value = 'User@123';
+        }
+
         function togglePasswordVisibility() {
             const input = document.getElementById('passwordInput');
             const icon = document.getElementById('toggleIcon');

@@ -1,7 +1,13 @@
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using MotoShop.Data.Data;
+using MotoShop.Data.Models;
+using System;
 using System.Net;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace MotoShop.Controllers
@@ -10,11 +16,13 @@ namespace MotoShop.Controllers
     {
         private readonly IEmailSender _emailSender;
         private readonly IConfiguration _config;
+        private readonly MotoShopDbContext _context;
 
-        public InfoController(IEmailSender emailSender, IConfiguration config)
+        public InfoController(IEmailSender emailSender, IConfiguration config, MotoShopDbContext context)
         {
             _emailSender = emailSender;
             _config = config;
+            _context = context;
         }
 
         public IActionResult AboutUs()
@@ -22,8 +30,28 @@ namespace MotoShop.Controllers
             return View();
         }
 
-        public IActionResult Contact()
+        public async Task<IActionResult> Contact()
         {
+            var settings = await _context.StoreSettings.AsNoTracking().FirstOrDefaultAsync();
+            ViewBag.StoreName    = settings?.StoreName ?? "MotoShop";
+            ViewBag.StorePhone   = settings?.Phone ?? "0123.456.789";
+            ViewBag.StoreEmail   = settings?.Email ?? "support@motoshop.vn";
+            ViewBag.StoreAddress = settings?.Address ?? "123 Đường Số 1, Quận 1, TP.HCM";
+            ViewBag.StoreFb      = settings?.Facebook ?? "https://facebook.com";
+            ViewBag.StoreZalo    = settings?.Zalo ?? "https://zalo.me/0123456789";
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var customer = await _context.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId);
+                if (customer != null)
+                {
+                    ViewBag.PrefillName  = customer.FullName;
+                    ViewBag.PrefillEmail = customer.Email;
+                    ViewBag.PrefillPhone = customer.Phone;
+                }
+            }
+
             return View();
         }
 
@@ -31,34 +59,59 @@ namespace MotoShop.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Contact(string fullName, string email, string phone, string subject, string message)
         {
-            if (string.IsNullOrEmpty(fullName) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(message))
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(message))
             {
-                return Json(new { success = false, message = "Vui lòng điền đầy đủ các thông tin bắt buộc." });
+                return Json(new { success = false, message = "Vui lòng điền đầy đủ Họ tên, Email và Nội dung tin nhắn." });
             }
 
             try
             {
-                string adminEmail = _config["Email:AdminReceiver"] ?? _config["Email:SenderEmail"] ?? "admin@motoshop.vn";
+                var topic = string.IsNullOrWhiteSpace(subject) ? "Liên hệ chung" : subject.Trim();
 
-                // HTML-encode toàn bộ input người dùng trước khi đưa vào email body
-                string safeFullName = WebUtility.HtmlEncode(fullName);
-                string safeEmail    = WebUtility.HtmlEncode(email);
-                string safePhone    = WebUtility.HtmlEncode(phone ?? "");
-                string safeSubject  = WebUtility.HtmlEncode(subject ?? "");
-                string safeMessage  = WebUtility.HtmlEncode(message).Replace("\n", "<br/>");
+                // Lưu vào bảng Consultations để Admin theo dõi ngay cả khi SMTP chưa cấu hình
+                _context.Consultations.Add(new Consultation
+                {
+                    CustomerName = fullName.Trim(),
+                    Phone = string.IsNullOrWhiteSpace(phone) ? email.Trim() : phone.Trim(),
+                    Message = $"[{topic}] (Email: {email.Trim()}) {message.Trim()}",
+                    CreatedAt = DateTime.Now
+                });
+                await _context.SaveChangesAsync();
 
-                string emailBody = $@"
-                    <h3>Tin nhắn liên hệ mới từ MotoShop</h3>
-                    <p><b>Họ tên:</b> {safeFullName}</p>
-                    <p><b>Email:</b> {safeEmail}</p>
-                    <p><b>Số điện thoại:</b> {safePhone}</p>
-                    <p><b>Tiêu đề:</b> {safeSubject}</p>
-                    <p><b>Nội dung:</b><br/>{safeMessage}</p>
-                ";
+                // Cố gắng gửi email thông báo (không làm hỏng luồng nếu SMTP chưa cấu hình)
+                try
+                {
+                    string adminEmail = _config["Email:AdminReceiver"]
+                        ?? _config["EmailSettings:SenderEmail"]
+                        ?? _config["Email:SenderEmail"]
+                        ?? "admin@motoshop.vn";
 
-                await _emailSender.SendEmailAsync(adminEmail, $"[CONTACT] {safeSubject}", emailBody);
+                    if (!string.IsNullOrWhiteSpace(adminEmail) && !adminEmail.Contains("YOUR_GMAIL", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string safeFullName = WebUtility.HtmlEncode(fullName);
+                        string safeEmail    = WebUtility.HtmlEncode(email);
+                        string safePhone    = WebUtility.HtmlEncode(phone ?? "");
+                        string safeSubject  = WebUtility.HtmlEncode(topic);
+                        string safeMessage  = WebUtility.HtmlEncode(message).Replace("\n", "<br/>");
 
-                return Json(new { success = true, message = "Tin nhắn của bạn đã được gửi thành công. Chúng tôi sẽ phản hồi sớm nhất!" });
+                        string emailBody = $@"
+                            <h3>Tin nhắn liên hệ mới từ MotoShop</h3>
+                            <p><b>Họ tên:</b> {safeFullName}</p>
+                            <p><b>Email:</b> {safeEmail}</p>
+                            <p><b>Số điện thoại:</b> {safePhone}</p>
+                            <p><b>Chủ đề:</b> {safeSubject}</p>
+                            <p><b>Nội dung:</b><br/>{safeMessage}</p>
+                        ";
+
+                        await _emailSender.SendEmailAsync(adminEmail, $"[CONTACT] {topic}", emailBody);
+                    }
+                }
+                catch
+                {
+                    // Đã lưu DB thành công; bỏ qua lỗi SMTP ở môi trường chưa cấu hình email
+                }
+
+                return Json(new { success = true, message = "Cảm ơn bạn! Yêu cầu liên hệ đã được ghi nhận, MotoShop sẽ phản hồi trong vòng 15–30 phút." });
             }
             catch
             {

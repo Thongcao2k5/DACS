@@ -1,82 +1,520 @@
+@using Microsoft.EntityFrameworkCore
+@using MotoShop.Data.Constants
+@using MotoShop.Data.Data
+@inject MotoShopDbContext _adminDb
+
+@{
+    var ctrl   = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    int navPendingOrders = 0;
+    int navPendingBookings = 0;
+    int navUnreadChats = 0;
+    int navLowStock = 0;
+
+    try
+    {
+        navPendingOrders = await _adminDb.Orders.AsNoTracking()
+            .CountAsync(o => o.Status == "Pending" || o.Status == "Processing" || o.Status == "DangXuLy");
+        navPendingBookings = await _adminDb.ServiceBookings.AsNoTracking()
+            .CountAsync(b => b.Status == BookingStatusConst.Pending || b.Status == BookingStatusConst.Confirmed);
+        navUnreadChats = await _adminDb.ChatConversations.AsNoTracking()
+            .SumAsync(c => (int?)c.UnreadByAdminCount) ?? 0;
+        navLowStock = await _adminDb.ProductVariants.AsNoTracking()
+            .CountAsync(v => v.Product != null && v.Product.IsActive && v.StockQuantity <= v.MinStockLevel);
+    }
+    catch
+    {
+        // Giữ layout ổn định ngay cả khi truy vấn đếm gặp sự cố tạm thời
+    }
+
+    int navTotalAlerts = (navPendingOrders > 0 ? 1 : 0)
+                       + (navPendingBookings > 0 ? 1 : 0)
+                       + (navUnreadChats > 0 ? 1 : 0)
+                       + (navLowStock > 0 ? 1 : 0);
+
+    bool isProductGroup = ctrl is "Product" or "Category" or "Brand" or "ProductUsage" or "Unit";
+    bool isServiceGroup = ctrl is "Service" or "Booking";
+    bool isReportGroup  = ctrl == "Report";
+}
+
 <!DOCTYPE html>
 <html lang="vi" class="light-style layout-menu-fixed" dir="ltr" data-theme="theme-default" data-assets-path="/assets/">
-  <head>
+<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <title>@ViewData["Title"] - MotoShop Admin</title>
-    
+
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="~/assets/img/favicon/favicon.ico" asp-append-version="true" />
     <link rel="icon" type="image/png" sizes="128x128" href="~/assets/img/favicon/favicon.png" asp-append-version="true" />
-    
+
     <!-- Core CSS -->
     <link rel="stylesheet" href="/assets/vendor/css/core.css" />
     <link rel="stylesheet" href="/assets/vendor/css/theme-default.css" />
     <link rel="stylesheet" href="/assets/vendor/fonts/boxicons.css" />
     <link rel="stylesheet" href="/assets/css/demo.css" />
-    
+
     <!-- Design System & UI Components -->
     <link rel="stylesheet" href="/assets/css/design-system.css" />
     <link rel="stylesheet" href="/assets/css/ui-interactions.css" />
     <link rel="stylesheet" href="/assets/css/pagination-component.css" />
 
     <style>
-        /* FIX TRIỆT ĐỂ LỖI KHÔNG CLICK ĐƯỢC */
-        #adminLoader { 
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: rgba(255,255,255,0.7); 
-            z-index: -1; /* Đẩy ra sau cùng khi không dùng */
-            display: none; 
-            align-items: center; justify-content: center; 
-            pointer-events: none; /* Không nhận sự kiện chuột khi ẩn */
+        /* Loader & Overlay Safety */
+        #adminLoader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.72);
+            z-index: -1;
+            display: none;
+            align-items: center; justify-content: center;
+            pointer-events: none;
         }
-        #adminLoader.active { 
-            z-index: 9999; 
-            display: flex !important; 
-            pointer-events: all; /* Chỉ nhận sự kiện khi hiển thị */
+        #adminLoader.active {
+            z-index: 9999;
+            display: flex !important;
+            pointer-events: all;
         }
-
-        /* Đảm bảo overlay của Sneat không chặn click trên Desktop */
         .layout-overlay { display: none !important; }
         @@media (max-width: 1199.98px) {
             .layout-overlay.layout-menu-toggle { display: block !important; }
         }
 
-        /* Sidebar scrollable khi nội dung dài hơn màn hình */
+        :root { --bs-primary: #E60023; }
+
+        /* ── DARK MOTOSHOP ADMIN SIDEBAR ── */
+        #layout-menu.adm-sidebar-dark {
+            background: #141417 !important;
+            color: #cbd5e1;
+            border-right: 1px solid rgba(255,255,255,0.06);
+        }
+        .adm-sidebar-dark .app-brand.demo {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            height: auto;
+        }
+        .adm-sidebar-dark .app-brand-text.menu-text {
+            color: #ffffff !important;
+            font-size: 1.08rem;
+            letter-spacing: 0.6px;
+        }
+        .adm-brand-chip {
+            font-size: 10px;
+            font-weight: 800;
+            background: #E60023;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            margin-left: 6px;
+        }
+        .adm-sidebar-dark .menu-inner-shadow { display: none !important; }
+        .adm-sidebar-dark .menu-header .menu-header-text {
+            color: #64748b !important;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+        }
+        .adm-sidebar-dark .menu-header:before {
+            background-color: rgba(255,255,255,0.08) !important;
+        }
+        .adm-sidebar-dark .menu-item .menu-link {
+            color: #cbd5e1 !important;
+            border-radius: 10px;
+            margin: 2px 12px;
+            padding: 9px 14px;
+            font-size: 13.5px;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+        .adm-sidebar-dark .menu-item .menu-link .menu-icon {
+            color: #94a3b8 !important;
+            font-size: 18px;
+        }
+        .adm-sidebar-dark .menu-item .menu-link:hover {
+            background: rgba(255,255,255,0.07) !important;
+            color: #ffffff !important;
+        }
+        .adm-sidebar-dark .menu-item .menu-link:hover .menu-icon {
+            color: #ffffff !important;
+        }
+        .adm-sidebar-dark .menu-item.active > .menu-link,
+        .adm-sidebar-dark .menu-item.open > .menu-link {
+            background: rgba(230, 0, 35, 0.16) !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+        .adm-sidebar-dark .menu-item.active > .menu-link {
+            background: linear-gradient(90deg, #E60023 0%, #c8001f 100%) !important;
+            box-shadow: 0 4px 14px rgba(230, 0, 35, 0.3);
+        }
+        .adm-sidebar-dark .menu-item.active > .menu-link .menu-icon,
+        .adm-sidebar-dark .menu-item.open > .menu-link .menu-icon {
+            color: #ffffff !important;
+        }
+        .adm-sidebar-dark .menu-item.active > .menu-link::before { display: none !important; }
+        .adm-sidebar-dark .menu-sub {
+            display: none;
+            flex-direction: column;
+        }
+        .adm-sidebar-dark .menu-item.open > .menu-sub {
+            display: flex !important;
+        }
+        .adm-sidebar-dark .menu-sub .menu-link {
+            padding-left: 38px;
+            font-size: 13px;
+            margin: 1px 12px;
+        }
+        .adm-sidebar-dark .menu-sub > .menu-item.active > .menu-link {
+            background: rgba(230, 0, 35, 0.16) !important;
+            color: #ff8598 !important;
+            box-shadow: none;
+        }
+        .adm-sidebar-dark .menu-sub > .menu-item.active > .menu-link:before {
+            background-color: #ff4d67 !important;
+        }
+        .adm-side-badge {
+            margin-left: auto;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            line-height: 1.2;
+        }
+        .adm-sidebar-footer {
+            flex-shrink: 0;
+            padding: 12px 14px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.02);
+        }
+        .adm-footer-store-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #f8fafc !important;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.18s ease;
+        }
+        .adm-footer-store-btn:hover {
+            background: #E60023;
+            border-color: #E60023;
+            color: #fff !important;
+        }
+
+        /* Sidebar scroll & collapsible mode on Desktop */
         @@media (min-width: 1200px) {
             .layout-menu-fixed .layout-menu {
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
+                transition: width 0.22s ease, box-shadow 0.22s ease;
             }
-            .layout-menu-fixed .layout-menu .app-brand {
-                flex-shrink: 0;
+            .layout-menu-fixed .layout-page {
+                transition: padding-left 0.22s ease;
             }
-            .layout-menu-fixed .layout-menu .menu-inner-shadow {
-                flex-shrink: 0;
-            }
+            .layout-menu-fixed .layout-menu .app-brand { flex-shrink: 0; }
             .layout-menu-fixed .layout-menu .menu-inner {
                 flex: 1 1 0;
-                height: 0;          /* flex trick: buộc scroll thay vì grow */
+                height: 0;
                 overflow-y: auto;
                 overflow-x: hidden;
                 scrollbar-width: thin;
-                scrollbar-color: rgba(0,0,0,0.15) transparent;
+                scrollbar-color: rgba(255,255,255,0.18) transparent;
             }
-            .layout-menu-fixed .layout-menu .menu-inner::-webkit-scrollbar {
-                width: 4px;
-            }
+            .layout-menu-fixed .layout-menu .menu-inner::-webkit-scrollbar { width: 4px; }
             .layout-menu-fixed .layout-menu .menu-inner::-webkit-scrollbar-thumb {
-                background: rgba(0,0,0,0.15);
+                background: rgba(255,255,255,0.2);
                 border-radius: 4px;
             }
+
+            /* Collapsed 78px rail */
+            html.adm-sidebar-collapsed .layout-page {
+                padding-left: 78px !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark {
+                width: 78px !important;
+                z-index: 1090;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-inner,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-inner > .menu-item {
+                width: 100% !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .app-brand.demo {
+                width: 100% !important;
+                margin-top: 0 !important;
+                padding: 16px 0 14px !important;
+                justify-content: center !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .app-brand-link {
+                width: 100%;
+                justify-content: center;
+                margin: 0 !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .app-brand-logo {
+                margin: 0 auto !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .app-brand-text,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) #admSidebarEdgeToggle,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-header,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-sub,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .adm-side-badge,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-link > div,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-toggle::after,
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .adm-footer-store-btn span {
+                display: none !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-item > .menu-link {
+                width: 48px !important;
+                height: 44px;
+                margin: 3px auto !important;
+                padding: 0 !important;
+                justify-content: center !important;
+                align-items: center !important;
+                border-radius: 12px !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-item.active > .menu-link {
+                background: linear-gradient(135deg, #E60023 0%, #c8001f 100%) !important;
+                color: #ffffff !important;
+                box-shadow: 0 4px 14px rgba(230, 0, 35, 0.35);
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-item.open > .menu-link {
+                background: rgba(230, 0, 35, 0.2) !important;
+                color: #ff8598 !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-item > .menu-link .menu-icon {
+                width: auto !important;
+                margin: 0 !important;
+                font-size: 20px;
+                line-height: 1;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .menu-item.active > .menu-link .menu-icon {
+                color: #ffffff !important;
+            }
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:not(:hover) .adm-footer-store-btn {
+                width: 46px;
+                height: 42px;
+                margin: 0 auto;
+                padding: 0;
+                border-radius: 12px;
+            }
+
+            /* Hover over collapsed sidebar -> peek full drawer cleanly without shifting page */
+            html.adm-sidebar-collapsed #layout-menu.adm-sidebar-dark:hover {
+                width: 16.25rem !important;
+                box-shadow: 14px 0 36px rgba(0, 0, 0, 0.28);
+            }
         }
+
+        .adm-collapse-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            background: #f4f5f7;
+            color: #374151;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            flex-shrink: 0;
+        }
+        .adm-collapse-btn:hover {
+            background: #fff1f2;
+            border-color: #E60023;
+            color: #E60023;
+        }
+        .adm-edge-collapse-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.06);
+            color: #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            cursor: pointer;
+            margin-left: auto;
+            transition: all 0.16s ease;
+        }
+        .adm-edge-collapse-btn:hover {
+            background: #E60023;
+            border-color: #E60023;
+            color: #fff;
+        }
+
+        /* ── UPGRADED ADMIN TOP HEADER ── */
+        #layout-navbar.adm-navbar {
+            background: rgba(255, 255, 255, 0.94) !important;
+            backdrop-filter: blur(10px);
+            border: 1px solid #eceef2;
+            border-radius: 16px !important;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+            padding: 8px 18px;
+        }
+        .adm-page-crumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            color: #64748b;
+        }
+        .adm-page-crumb strong { color: #111827; font-weight: 800; }
+
+        .adm-quick-search-wrap {
+            position: relative;
+            width: 270px;
+        }
+        .adm-quick-search-input {
+            width: 100%;
+            background: #f4f5f7;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 999px;
+            padding: 6px 52px 6px 34px;
+            font-size: 12.5px;
+            color: #111827;
+            outline: none;
+            transition: all 0.18s ease;
+        }
+        .adm-quick-search-input:focus {
+            background: #fff;
+            border-color: #E60023;
+            box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.09);
+        }
+        .adm-qs-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            font-size: 15px;
+            pointer-events: none;
+        }
+        .adm-qs-kbd {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            font-weight: 700;
+            color: #6b7280;
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 5px;
+            padding: 1px 5px;
+            pointer-events: none;
+        }
+        .adm-qs-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1200;
+            display: none;
+            padding: 6px;
+        }
+        .adm-qs-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            color: #1f2937;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .adm-qs-item:hover { background: #fff1f2; color: #E60023; }
+        .adm-qs-item i { font-size: 16px; color: #E60023; }
+
+        .btn-storefront-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #E60023;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+        .btn-storefront-pill:hover { background: #E60023; border-color: #E60023; color: #fff; }
+
+        .adm-nav-icon-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #f4f5f7;
+            border: 1px solid #e5e7eb;
+            color: #1f2937;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            transition: all 0.16s ease;
+        }
+        .adm-nav-icon-btn:hover { background: #fff1f2; border-color: #E60023; color: #E60023; }
+        .adm-bell-badge {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #E60023;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+        }
+        .adm-avatar-ring {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #e5e7eb;
+            transition: border-color 0.18s ease;
+        }
+        .dropdown-user .nav-link:hover .adm-avatar-ring { border-color: #E60023; }
     </style>
+    <!-- Pre-paint collapsed state to prevent layout jump -->
+    <script>
+        try {
+            if (window.innerWidth >= 1200 && localStorage.getItem('admSidebarCollapsed') === '1') {
+                document.documentElement.classList.add('adm-sidebar-collapsed');
+            }
+        } catch (e) {}
+    </script>
+
     @await RenderSectionAsync("Styles", required: false)
-  </head>
-  <body>
+</head>
+<body>
     @Html.AntiForgeryToken()
-    <!-- Global Loading Spinner -->
     <div id="adminLoader">
         <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Đang xử lý...</span>
@@ -84,220 +522,333 @@
     </div>
 
     <div class="layout-wrapper layout-content-navbar">
-      <div class="layout-container">
-        <!-- Sidebar -->
-        <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme shadow-sm">
-            <div class="app-brand demo">
-                <a asp-area="" asp-controller="Home" asp-action="Index" class="app-brand-link">
-                    <span class="app-brand-logo demo">
-                         <img src="~/assets/img/favicon/favicon.png" asp-append-version="true" alt="MotoShop" style="width: 28px; height: 28px; border-radius: 6px; object-fit: cover;" />
-                    </span>
-                    <span class="app-brand-text demo menu-text fw-bolder ms-2">MOTOSHOP</span>
-                </a>
-            </div>
-            <div class="menu-inner-shadow"></div>
-            <ul class="menu-inner py-1 mt-3">
-                <!-- Bảng điều khiển -->
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-home-circle"></i>
-                        <div>Bảng điều khiển</div>
+        <div class="layout-container">
+            <!-- SIDEBAR -->
+            <aside id="layout-menu" class="layout-menu menu-vertical menu adm-sidebar-dark">
+                <div class="app-brand demo">
+                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="app-brand-link">
+                        <span class="app-brand-logo demo">
+                            <img src="~/assets/img/favicon/favicon.png" asp-append-version="true" alt="MotoShop" style="width: 30px; height: 30px; border-radius: 8px; object-fit: cover;" />
+                        </span>
+                        <span class="app-brand-text demo menu-text fw-bolder ms-2 d-inline-flex align-items-center">
+                            MOTOSHOP <span class="adm-brand-chip">ADMIN</span>
+                        </span>
                     </a>
-                </li>
-                
-                <!-- KHO HÀNG & SẢN PHẨM -->
-                <li class="menu-header small text-uppercase"><span class="menu-header-text">Kho hàng & Sản phẩm</span></li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Product" || ViewContext.RouteData.Values["controller"]?.ToString() == "Category" || ViewContext.RouteData.Values["controller"]?.ToString() == "Brand" || ViewContext.RouteData.Values["controller"]?.ToString() == "ProductUsage" ? "active open" : "")">
-                    <a href="javascript:void(0);" class="menu-link menu-toggle">
-                        <i class="menu-icon tf-icons bx bx-box"></i>
-                        <div>Cấu hình sản phẩm</div>
+                    <a href="javascript:void(0);" id="admSidebarEdgeToggle" class="adm-edge-collapse-btn d-none d-xl-inline-flex" title="Thu gọn / Mở rộng menu">
+                        <i class="bx bx-chevrons-left"></i>
                     </a>
-                    <ul class="menu-sub">
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Product" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="menu-link"><div>Danh sách sản phẩm</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Category" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Category" asp-action="Index" class="menu-link"><div>Danh mục sản phẩm</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Brand" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Brand" asp-action="Index" class="menu-link"><div>Thương hiệu sản phẩm</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "ProductUsage" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="ProductUsage" asp-action="Index" class="menu-link"><div>Công dụng sản phẩm</div></a>
-                        </li>
-                    </ul>
-                </li>
-                
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Inventory" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-bar-chart-alt-2"></i>
-                        <div>Quản lý tồn kho</div>
+                    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-xl-none text-white">
+                        <i class="bx bx-chevron-left bx-sm align-middle"></i>
                     </a>
-                </li>
-                
-                <!-- KINH DOANH -->
-                <li class="menu-header small text-uppercase"><span class="menu-header-text">Kinh doanh</span></li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "open" : "")">
-                    <a href="javascript:void(0);" class="menu-link menu-toggle">
-                        <i class="menu-icon tf-icons bx bx-line-chart"></i>
-                        <div>Báo cáo</div>
-                    </a>
-                    <ul class="menu-sub">
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["action"]?.ToString() == "Revenue" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Report" asp-action="Revenue" class="menu-link"><div>Doanh thu</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["action"]?.ToString() == "TopProducts" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Report" asp-action="TopProducts" class="menu-link"><div>Sản phẩm bán chạy</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["action"]?.ToString() == "Orders" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Report" asp-action="Orders" class="menu-link"><div>Đơn hàng</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" && ViewContext.RouteData.Values["action"]?.ToString() == "Customers" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Report" asp-action="Customers" class="menu-link"><div>Khách hàng</div></a>
-                        </li>
-                    </ul>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Order" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Order" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-cart"></i>
-                        <div>Đơn hàng</div>
-                    </a>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Booking" || ViewContext.RouteData.Values["controller"]?.ToString() == "Service" ? "active open" : "")">
-                    <a href="javascript:void(0);" class="menu-link menu-toggle">
-                        <i class="menu-icon tf-icons bx bx-cog"></i>
-                        <div>Dịch vụ kỹ thuật</div>
-                    </a>
-                    <ul class="menu-sub">
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Service" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Service" asp-action="Index" class="menu-link"><div>Danh sách dịch vụ</div></a>
-                        </li>
-                        <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Booking" ? "active" : "")">
-                            <a asp-area="Admin" asp-controller="Booking" asp-action="Index" class="menu-link"><div>Lịch đặt dịch vụ</div></a>
-                        </li>
-                    </ul>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Promotion" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Promotion" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-gift"></i>
-                        <div>Khuyến mãi</div>
-                    </a>
-                </li>
-                
-                <!-- KHÁCH HÀNG & PHẢN HỒI -->
-                <li class="menu-header small text-uppercase"><span class="menu-header-text">Khách hàng & Phản hồi</span></li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customer" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Customer" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-group"></i>
-                        <div>Danh sách khách hàng</div>
-                    </a>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Chat" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Chat" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-message-square-dots"></i>
-                        <div>Hỗ trợ khách hàng (Chat)</div>
-                    </a>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Review" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Review" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-star"></i>
-                        <div>Đánh giá sản phẩm</div>
-                    </a>
-                </li>
+                </div>
 
-                <!-- NỘI DUNG WEBSITE -->
-                <li class="menu-header small text-uppercase"><span class="menu-header-text">Nội dung Website</span></li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Banner" || ViewContext.RouteData.Values["controller"]?.ToString() == "Slider" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Banner" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-image"></i>
-                        <div>Slider & Banner</div>
+                <ul class="menu-inner py-2 mt-1">
+                    <!-- Tổng quan -->
+                    <li class="menu-item @(ctrl == "Home" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bxs-dashboard"></i>
+                            <div>Bảng điều khiển</div>
+                        </a>
+                    </li>
+
+                    <!-- KHO HÀNG & SẢN PHẨM -->
+                    <li class="menu-header small text-uppercase"><span class="menu-header-text">Kho hàng &amp; Sản phẩm</span></li>
+                    <li class="menu-item @(isProductGroup ? "active open" : "")">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-box"></i>
+                            <div>Cấu hình sản phẩm</div>
+                        </a>
+                        <ul class="menu-sub">
+                            <li class="menu-item @(ctrl == "Product" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="menu-link"><div>Danh sách sản phẩm</div></a>
+                            </li>
+                            <li class="menu-item @(ctrl == "Category" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Category" asp-action="Index" class="menu-link"><div>Danh mục sản phẩm</div></a>
+                            </li>
+                            <li class="menu-item @(ctrl == "Brand" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Brand" asp-action="Index" class="menu-link"><div>Thương hiệu</div></a>
+                            </li>
+                            <li class="menu-item @(ctrl == "ProductUsage" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="ProductUsage" asp-action="Index" class="menu-link"><div>Công dụng sản phẩm</div></a>
+                            </li>
+                            <li class="menu-item @(ctrl == "Unit" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Unit" asp-action="Index" class="menu-link"><div>Đơn vị tính</div></a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item @(ctrl == "Inventory" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-bar-chart-alt-2"></i>
+                            <div>Quản lý tồn kho</div>
+                            @if (navLowStock > 0)
+                            {
+                                <span class="adm-side-badge bg-danger text-white">@navLowStock</span>
+                            }
+                        </a>
+                    </li>
+
+                    <!-- KINH DOANH & DỊCH VỤ -->
+                    <li class="menu-header small text-uppercase"><span class="menu-header-text">Kinh doanh &amp; Xưởng</span></li>
+                    <li class="menu-item @(isReportGroup ? "active open" : "")">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-line-chart"></i>
+                            <div>Báo cáo thống kê</div>
+                        </a>
+                        <ul class="menu-sub">
+                            <li class="menu-item @(isReportGroup && action == "Revenue" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Report" asp-action="Revenue" class="menu-link"><div>Doanh thu</div></a>
+                            </li>
+                            <li class="menu-item @(isReportGroup && action == "TopProducts" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Report" asp-action="TopProducts" class="menu-link"><div>Sản phẩm bán chạy</div></a>
+                            </li>
+                            <li class="menu-item @(isReportGroup && action == "Orders" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Report" asp-action="Orders" class="menu-link"><div>Đơn hàng</div></a>
+                            </li>
+                            <li class="menu-item @(isReportGroup && action == "Customers" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Report" asp-action="Customers" class="menu-link"><div>Khách hàng</div></a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item @(ctrl == "Order" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Order" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-cart"></i>
+                            <div>Đơn hàng</div>
+                            @if (navPendingOrders > 0)
+                            {
+                                <span class="adm-side-badge bg-warning text-dark">@navPendingOrders</span>
+                            }
+                        </a>
+                    </li>
+
+                    <li class="menu-item @(isServiceGroup ? "active open" : "")">
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-wrench"></i>
+                            <div>Dịch vụ kỹ thuật</div>
+                        </a>
+                        <ul class="menu-sub">
+                            <li class="menu-item @(ctrl == "Service" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Service" asp-action="Index" class="menu-link"><div>Danh sách dịch vụ</div></a>
+                            </li>
+                            <li class="menu-item @(ctrl == "Booking" ? "active" : "")">
+                                <a asp-area="Admin" asp-controller="Booking" asp-action="Index" class="menu-link">
+                                    <div>Lịch đặt dịch vụ</div>
+                                    @if (navPendingBookings > 0)
+                                    {
+                                        <span class="adm-side-badge bg-danger text-white">@navPendingBookings</span>
+                                    }
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item @(ctrl == "Promotion" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Promotion" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-gift"></i>
+                            <div>Khuyến mãi</div>
+                        </a>
+                    </li>
+
+                    <!-- KHÁCH HÀNG & NỘI DUNG -->
+                    <li class="menu-header small text-uppercase"><span class="menu-header-text">Khách hàng &amp; Nội dung</span></li>
+                    <li class="menu-item @(ctrl == "Customer" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Customer" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-group"></i>
+                            <div>Khách hàng</div>
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "Chat" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Chat" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-message-square-dots"></i>
+                            <div>Hỗ trợ Chat</div>
+                            @if (navUnreadChats > 0)
+                            {
+                                <span class="adm-side-badge bg-info text-dark">@navUnreadChats</span>
+                            }
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "Review" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Review" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-star"></i>
+                            <div>Đánh giá</div>
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "SliderBanner" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="SliderBanner" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-image"></i>
+                            <div>Slider &amp; Banner</div>
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "EventPopup" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="EventPopup" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-window-open"></i>
+                            <div>Popup sự kiện</div>
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "Blog" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="Blog" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-news"></i>
+                            <div>Blog / Tin tức</div>
+                        </a>
+                    </li>
+                    <li class="menu-item @(ctrl == "ShippingMethod" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="ShippingMethod" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bxs-truck"></i>
+                            <div>Vận chuyển</div>
+                        </a>
+                    </li>
+
+                    <!-- HỆ THỐNG -->
+                    <li class="menu-header small text-uppercase"><span class="menu-header-text">Hệ thống</span></li>
+                    <li class="menu-item @(ctrl == "AuditLog" ? "active" : "")">
+                        <a asp-area="Admin" asp-controller="AuditLog" asp-action="Index" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-shield-alt-2"></i>
+                            <div>Nhật ký Audit</div>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="adm-sidebar-footer d-none d-xl-block">
+                    <a href="/" target="_blank" class="adm-footer-store-btn">
+                        <i class="bx bx-link-external"></i>
+                        <span>Mở trang bán hàng</span>
                     </a>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Blog" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Blog" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-news"></i>
-                        <div>Blog / Tin tức</div>
-                    </a>
-                </li>
-                <li class="menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Shipping" ? "active" : "")">
-                    <a asp-area="Admin" asp-controller="Shipping" asp-action="Index" class="menu-link">
-                        <i class="menu-icon tf-icons bx bx-truck"></i>
-                        <div>Phương thức vận chuyển</div>
-                    </a>
-                </li>
-            </ul>
-        </aside>
-        
-        <div class="layout-page">
-          <!-- Navbar -->
-          <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme" id="layout-navbar">
-            <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
-              <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)"><i class="bx bx-menu bx-sm"></i></a>
-            </div>
-            <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-              <h5 class="m-0 text-muted fw-light">Quản trị / <span class="text-dark fw-bold">@ViewData["Title"]</span></h5>
-              
-              <ul class="navbar-nav flex-row align-items-center ms-auto">
-                <li class="nav-item navbar-dropdown dropdown-user dropdown">
-                  <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
-                    <div class="avatar avatar-online">
-                        <img src="/assets/img/avatars/1.png" class="w-px-40 h-auto rounded-circle" />
+                </div>
+            </aside>
+
+            <div class="layout-page">
+                <!-- TOP ADMIN HEADER -->
+                <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme adm-navbar" id="layout-navbar">
+                    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+                        <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)" aria-label="Mở menu quản trị">
+                            <i class="bx bx-menu bx-sm"></i>
+                        </a>
                     </div>
-                  </a>
-                  <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2">
-                    <li>
-                      <div class="dropdown-item rounded">
-                        <div class="d-flex align-items-center">
-                          <div class="avatar avatar-online me-2"><img src="/assets/img/avatars/1.png" class="w-px-40 h-auto rounded-circle" /></div>
-                          <div class="flex-grow-1">
-                            <span class="fw-bold d-block small">@User.Identity?.Name</span>
-                            <small class="text-muted" style="font-size: 10px;">Quản trị viên</small>
-                          </div>
-                        </div>
-                      </div>
-                    </li>
-                    <li><div class="dropdown-divider"></div></li>
-                    <li>
-                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="px-4 py-2">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="returnUrl" value="/Account/Login" />
-                            <button type="submit" class="btn btn-danger btn-sm w-100">
-                                <i class="bx bx-power-off me-2"></i> Đăng xuất
-                            </button>
-                        </form>
-                    </li>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
 
-          <div class="content-wrapper">
-            <div class="container-xxl flex-grow-1 container-p-y">
-                @RenderBody()
+                    <div class="navbar-nav-right d-flex align-items-center w-100 gap-3" id="navbar-collapse">
+                        <button type="button" id="admSidebarToggleBtn" class="adm-collapse-btn d-none d-xl-inline-flex" title="Thu gọn / Mở rộng Sidebar">
+                            <i class="bx bx-menu-alt-left"></i>
+                        </button>
+                        <div class="adm-page-crumb">
+                            <a href="/Admin" class="text-muted text-decoration-none d-none d-sm-inline">Quản trị</a>
+                            <i class="bx bx-chevron-right d-none d-sm-inline"></i>
+                            <strong>@ViewData["Title"]</strong>
+                        </div>
+
+                        <ul class="navbar-nav flex-row align-items-center ms-auto gap-2">
+                            <!-- Quick Jump Search -->
+                            <li class="nav-item d-none d-md-block">
+                                <div class="adm-quick-search-wrap">
+                                    <i class="bx bx-search adm-qs-icon"></i>
+                                    <input type="text" id="admQuickSearch" class="adm-quick-search-input" placeholder="Tìm nhanh trang..." autocomplete="off" />
+                                    <span class="adm-qs-kbd">Ctrl+K</span>
+                                    <div id="admQuickDropdown" class="adm-qs-dropdown"></div>
+                                </div>
+                            </li>
+
+                            <!-- Storefront Pill -->
+                            <li class="nav-item d-none d-lg-block">
+                                <a href="/" target="_blank" class="btn-storefront-pill">
+                                    <i class="bx bx-store-alt"></i>
+                                    <span>Xem cửa hàng</span>
+                                </a>
+                            </li>
+
+                            <!-- Operational Notifications Dropdown -->
+                            <li class="nav-item dropdown">
+                                <a id="admNotifBtn" class="adm-nav-icon-btn text-decoration-none" href="javascript:void(0);" data-bs-toggle="dropdown" aria-expanded="false" title="Cảnh báo vận hành">
+                                    <i class="bx bx-bell"></i>
+                                    @if (navTotalAlerts > 0)
+                                    {
+                                        <span class="adm-bell-badge">@navTotalAlerts</span>
+                                    }
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="width: 290px;">
+                                    <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold small text-dark">Cần xử lý ngay</span>
+                                        <span class="badge bg-label-danger rounded-pill">@navTotalAlerts mục</span>
+                                    </div>
+                                    <a href="/Admin/Order" class="dropdown-item rounded-3 py-2 d-flex justify-content-between align-items-center">
+                                        <span class="small"><i class="bx bx-cart text-warning me-2"></i>Đơn hàng chờ duyệt</span>
+                                        <span class="badge bg-warning text-dark rounded-pill">@navPendingOrders</span>
+                                    </a>
+                                    <a href="/Admin/Booking" class="dropdown-item rounded-3 py-2 d-flex justify-content-between align-items-center">
+                                        <span class="small"><i class="bx bx-calendar-check text-danger me-2"></i>Lịch xưởng chờ xử lý</span>
+                                        <span class="badge bg-danger rounded-pill">@navPendingBookings</span>
+                                    </a>
+                                    <a href="/Admin/Inventory" class="dropdown-item rounded-3 py-2 d-flex justify-content-between align-items-center">
+                                        <span class="small"><i class="bx bx-box text-danger me-2"></i>SKU tồn kho thấp</span>
+                                        <span class="badge bg-label-danger rounded-pill">@navLowStock</span>
+                                    </a>
+                                    <a href="/Admin/Chat" class="dropdown-item rounded-3 py-2 d-flex justify-content-between align-items-center">
+                                        <span class="small"><i class="bx bx-message-dots text-info me-2"></i>Tin nhắn chưa đọc</span>
+                                        <span class="badge bg-info text-dark rounded-pill">@navUnreadChats</span>
+                                    </a>
+                                </div>
+                            </li>
+
+                            <!-- Admin User Avatar Dropdown -->
+                            <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                                <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown" title="@User.Identity?.Name">
+                                    <img src="/assets/img/avatars/1.png" class="adm-avatar-ring" alt="Admin" onerror="this.src='/assets/img/brand-avatar.png'" />
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 220px;">
+                                    <li>
+                                        <div class="px-3 py-2 border-bottom mb-1">
+                                            <div class="fw-bold text-dark small text-truncate">@User.Identity?.Name</div>
+                                            <span class="badge bg-label-danger mt-1" style="font-size: 10px;">Quản trị viên</span>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <a href="/Account/Profile" class="dropdown-item rounded-3 py-2 small fw-semibold">
+                                            <i class="bx bx-user me-2"></i>Hồ sơ cá nhân
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="/Admin/AuditLog" class="dropdown-item rounded-3 py-2 small fw-semibold">
+                                            <i class="bx bx-shield-alt-2 me-2"></i>Nhật ký hệ thống
+                                        </a>
+                                    </li>
+                                    <li><div class="dropdown-divider my-1"></div></li>
+                                    <li>
+                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="p-1">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-danger btn-sm w-100 rounded-pill fw-bold">
+                                                <i class="bx bx-power-off me-1"></i> Đăng xuất
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+
+                <div class="content-wrapper">
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        @RenderBody()
+                    </div>
+                    <footer class="content-footer footer bg-footer-theme text-center py-3 small text-muted">© 2026 MotoShop Admin</footer>
+                </div>
             </div>
-            <footer class="content-footer footer bg-footer-theme text-center py-3 small text-muted">© 2026, MotoShop Admin</footer>
-          </div>
         </div>
-      </div>
+        <div class="layout-overlay layout-menu-toggle"></div>
     </div>
 
-    <!-- Core JS (Phải nạp jQuery đầu tiên) -->
+    <!-- Core JS -->
     <script src="/assets/vendor/libs/jquery/jquery.js"></script>
+    <script src="/assets/vendor/libs/popper/popper.js"></script>
     <script src="/assets/vendor/js/bootstrap.js"></script>
     <script src="/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+    <script src="/assets/vendor/js/helpers.js"></script>
     <script src="/assets/vendor/js/menu.js"></script>
-    
-    <!-- Sneat Main JS -->
     <script src="/assets/js/main.js"></script>
-    
-    <!-- Custom Design System JS -->
     <script src="/assets/js/design-system.js"></script>
     <script src="/assets/js/ui-interactions.js"></script>
 
     <script>
-        // GLOBAL AJAX ANTI-FORGERY TOKEN SETUP
-        (function() {
+        (function () {
             function getAntiforgeryToken() {
                 return document.querySelector('input[name="__RequestVerificationToken"]')?.value
                     || document.querySelector('meta[name="__RequestVerificationToken"]')?.content
@@ -305,7 +856,7 @@
             }
             if (typeof $ !== 'undefined') {
                 $.ajaxSetup({
-                    beforeSend: function(xhr, settings) {
+                    beforeSend: function (xhr, settings) {
                         if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
                             const token = getAntiforgeryToken();
                             if (token) xhr.setRequestHeader("X-XSRF-TOKEN", token);
@@ -314,7 +865,7 @@
                 });
             }
             const originalFetch = window.fetch;
-            window.fetch = async function(resource, config) {
+            window.fetch = async function (resource, config) {
                 if (config && config.method && !/^(GET|HEAD|OPTIONS|TRACE)$/i.test(config.method)) {
                     const token = getAntiforgeryToken();
                     if (token) {
@@ -332,29 +883,109 @@
 
         function showLoader() { $('#adminLoader').addClass('active'); }
         function hideLoader() { $('#adminLoader').removeClass('active'); }
-        
-        $(document).ready(function() {
-            // Đảm bảo không có overlay nào chặn click
+
+        $(document).ready(function () {
             $('.layout-overlay').removeClass('show');
-            
-            // Tự động mở menu khi có submenu active
             $('.menu-item.active').parents('.menu-item').addClass('active open');
 
-            // Xử lý thủ công việc đóng/mở menu nếu script mặc định bị lỗi
-            $('.menu-toggle').on('click', function(e) {
+            // Unbind Sneat Menu's built-in click listener to prevent double-toggle with touch laptops / custom handler
+            if (window.Helpers && window.Helpers.mainMenu && typeof window.Helpers.mainMenu._unbindEvents === 'function') {
+                window.Helpers.mainMenu._unbindEvents();
+            }
+
+            // Single deterministic submenu toggle handler
+            $(document).off('click', '#layout-menu .menu-toggle').on('click', '#layout-menu .menu-toggle', function (e) {
                 e.preventDefault();
-                var $parent = $(this).parent('.menu-item');
-                if ($parent.hasClass('open')) {
-                    $parent.removeClass('open');
-                } else {
-                    // Đóng các menu khác cùng cấp nếu cần (tùy chọn)
-                    // $(this).closest('.menu-inner').find('.menu-item.open').removeClass('open');
-                    $parent.addClass('open');
+                e.stopImmediatePropagation();
+                var $item = $(this).closest('.menu-item');
+                $item.css({ height: '', overflow: '' });
+                $item.removeClass('menu-item-animating menu-item-closing');
+                $item.toggleClass('open');
+            });
+
+            // Desktop Sidebar Collapse Toggle (persisted)
+            function syncSidebarToggleIcons() {
+                const isCollapsed = document.documentElement.classList.contains('adm-sidebar-collapsed');
+                const edgeIcon = document.querySelector('#admSidebarEdgeToggle i');
+                const navIcon  = document.querySelector('#admSidebarToggleBtn i');
+                if (edgeIcon) edgeIcon.className = isCollapsed ? 'bx bx-chevrons-right' : 'bx bx-chevrons-left';
+                if (navIcon)  navIcon.className  = isCollapsed ? 'bx bx-menu-alt-right' : 'bx bx-menu-alt-left';
+            }
+
+            function toggleAdminSidebar() {
+                const isCollapsed = document.documentElement.classList.toggle('adm-sidebar-collapsed');
+                try { localStorage.setItem('admSidebarCollapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+                syncSidebarToggleIcons();
+            }
+
+            document.getElementById('admSidebarToggleBtn')?.addEventListener('click', toggleAdminSidebar);
+            document.getElementById('admSidebarEdgeToggle')?.addEventListener('click', toggleAdminSidebar);
+            document.querySelectorAll('#layout-menu .menu-link').forEach(function (link) {
+                const textEl = link.querySelector('div');
+                if (textEl && !link.getAttribute('title')) {
+                    link.setAttribute('title', textEl.textContent.trim());
                 }
             });
+            syncSidebarToggleIcons();
+
+            // Quick Jump Search (Ctrl + K)
+            const quickRoutes = [
+                { label: 'Bảng điều khiển', url: '/Admin', icon: 'bx-home-circle' },
+                { label: 'Danh sách sản phẩm', url: '/Admin/Product', icon: 'bx-box' },
+                { label: 'Danh mục sản phẩm', url: '/Admin/Category', icon: 'bx-category' },
+                { label: 'Thương hiệu', url: '/Admin/Brand', icon: 'bx-purchase-tag' },
+                { label: 'Quản lý tồn kho', url: '/Admin/Inventory', icon: 'bx-bar-chart-alt-2' },
+                { label: 'Đơn hàng', url: '/Admin/Order', icon: 'bx-cart' },
+                { label: 'Lịch đặt dịch vụ', url: '/Admin/Booking', icon: 'bx-calendar-check' },
+                { label: 'Danh sách dịch vụ', url: '/Admin/Service', icon: 'bx-wrench' },
+                { label: 'Khuyến mãi & Voucher', url: '/Admin/Promotion', icon: 'bx-gift' },
+                { label: 'Báo cáo doanh thu', url: '/Admin/Report/Revenue', icon: 'bx-line-chart' },
+                { label: 'Khách hàng', url: '/Admin/Customer', icon: 'bx-group' },
+                { label: 'Hỗ trợ Chat', url: '/Admin/Chat', icon: 'bx-message-square-dots' },
+                { label: 'Đánh giá sản phẩm', url: '/Admin/Review', icon: 'bx-star' },
+                { label: 'Slider & Banner', url: '/Admin/Banner', icon: 'bx-image' },
+                { label: 'Popup sự kiện', url: '/Admin/EventPopup', icon: 'bx-window-open' },
+                { label: 'Blog / Tin tức', url: '/Admin/Blog', icon: 'bx-news' },
+                { label: 'Vận chuyển', url: '/Admin/Shipping', icon: 'bx-truck' },
+                { label: 'Đơn vị tính', url: '/Admin/Unit', icon: 'bx-ruler' },
+                { label: 'Nhật ký Audit', url: '/Admin/AuditLog', icon: 'bx-shield-alt-2' }
+            ];
+
+            const qsInput = document.getElementById('admQuickSearch');
+            const qsDrop  = document.getElementById('admQuickDropdown');
+
+            function renderQuickResults(term) {
+                if (!qsDrop) return;
+                const q = (term || '').trim().toLowerCase();
+                const items = (q ? quickRoutes.filter(r => r.label.toLowerCase().includes(q)) : quickRoutes).slice(0, 8);
+                qsDrop.innerHTML = items.length
+                    ? items.map(i => `<a href="${i.url}" class="adm-qs-item"><i class="bx ${i.icon}"></i><span>${i.label}</span></a>`).join('')
+                    : '<div class="p-2 text-muted small text-center">Không tìm thấy trang phù hợp</div>';
+                qsDrop.style.display = 'block';
+            }
+
+            if (qsInput && qsDrop) {
+                qsInput.addEventListener('focus', function () { renderQuickResults(this.value); });
+                qsInput.addEventListener('input', function () { renderQuickResults(this.value); });
+                document.addEventListener('click', function (e) {
+                    if (!qsInput.contains(e.target) && !qsDrop.contains(e.target)) {
+                        qsDrop.style.display = 'none';
+                    }
+                });
+                document.addEventListener('keydown', function (e) {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        qsInput.focus();
+                        renderQuickResults(qsInput.value);
+                    } else if (e.key === 'Escape') {
+                        qsDrop.style.display = 'none';
+                        qsInput.blur();
+                    }
+                });
+            }
         });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
-  </body>
+</body>
 </html>

@@ -74,11 +74,12 @@
             </button>
 
             <div class="action-item dropdown-account-wrap">
-                <a asp-area="" asp-controller="Account" asp-action="Profile" class="action-icon-link" title="Tài khoản">
+                <a asp-area="" asp-controller="Account" asp-action="Profile"
+                   class="action-icon-link @(SignInManager.IsSignedIn(User) ? "header-avatar-trigger" : "")"
+                   title="@(SignInManager.IsSignedIn(User) ? displayName : "Tài khoản")">
                     @if (SignInManager.IsSignedIn(User))
                     {
-                        <img src="@avatarUrl" class="header-user-avatar" alt="Avatar" onerror="this.src='/assets/img/avatars/1.png'">
-                        <span class="d-none d-xxl-inline header-user-name">@displayName</span>
+                        <img src="@avatarUrl" class="header-user-avatar" alt="@displayName" onerror="this.src='/assets/img/avatars/1.png'">
                     }
                     else
                     {
@@ -86,25 +87,20 @@
                     }
                 </a>
                 <div class="dropdown-menu-custom shadow-lg">
-                    <div class="dropdown-header-custom">
-                        <div class="d-flex align-items-center mb-1">
-                            <div class="avatar-circle me-2">
-                                <img src="@avatarUrl" class="rounded-circle w-100 h-100 object-fit-cover" alt="User" onerror="this.src='/assets/img/avatars/1.png'">
-                            </div>
-                            <div class="min-w-0">
-                                @if (SignInManager.IsSignedIn(User))
-                                {
+                    @if (SignInManager.IsSignedIn(User))
+                    {
+                        <div class="dropdown-header-custom">
+                            <div class="d-flex align-items-center mb-1">
+                                <div class="avatar-circle me-2">
+                                    <img src="@avatarUrl" class="rounded-circle w-100 h-100 object-fit-cover" alt="@displayName" onerror="this.src='/assets/img/avatars/1.png'">
+                                </div>
+                                <div class="min-w-0">
                                     <div class="fw-bold text-dark small text-truncate" style="max-width: 155px;">@displayName</div>
                                     <div class="text-muted" style="font-size: 0.72rem;">Thành viên MotoShop</div>
-                                }
-                                else
-                                {
-                                    <div class="fw-bold text-dark small">Khách hàng</div>
-                                    <div class="text-muted" style="font-size: 0.72rem;">Chào mừng bạn đến MotoShop!</div>
-                                }
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
                     <ul class="list-unstyled mb-0">
                         @if (SignInManager.IsSignedIn(User))
                         {

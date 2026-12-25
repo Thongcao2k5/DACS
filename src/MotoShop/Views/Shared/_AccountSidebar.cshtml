@@ -1,72 +1,144 @@
-@inject Microsoft.AspNetCore.Identity.SignInManager<Microsoft.AspNetCore.Identity.IdentityUser> SignInManager
-@inject Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser> UserManager
-@inject MotoShop.Data.Data.MotoShopDbContext DbContext
+@using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
+@using MotoShop.Data.Data
+@inject UserManager<IdentityUser> UserManager
+@inject MotoShopDbContext DbContext
 
 @{
-    var currentPath = Context.Request.Path.ToString();
-    var user = await UserManager.GetUserAsync(User);
-    var email = user?.Email ?? "Khách hàng";
-    
-    // Lấy thông tin Customer để có AvatarUrl và FullName
-    var customer = user != null ? await DbContext.Customers.FirstOrDefaultAsync(c => c.UserId == user.Id) : null;
-    var displayName = customer?.FullName ?? email;
-    var avatarUrl = !string.IsNullOrEmpty(customer?.AvatarUrl) 
-                    ? customer.AvatarUrl 
-                    : $"https://ui-avatars.com/api/?name={displayName}&background=random";
+    var userId = UserManager.GetUserId(User);
+    var customer = Model as MotoShop.Data.Models.Customer
+                ?? ViewBag.Customer as MotoShop.Data.Models.Customer
+                ?? (!string.IsNullOrEmpty(userId)
+                    ? await DbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId)
+                    : null);
+
+    var fullName  = !string.IsNullOrWhiteSpace(customer?.FullName) ? customer!.FullName : (User.Identity?.Name ?? "Thành viên");
+    var email     = !string.IsNullOrWhiteSpace(customer?.Email) ? customer!.Email : (User.Identity?.Name ?? "");
+    var avatarSrc = !string.IsNullOrWhiteSpace(customer?.AvatarUrl) ? customer!.AvatarUrl : "/assets/img/avatars/1.png";
+
+    int totalOrders   = ViewBag.TotalOrders as int? ?? 0;
+    int totalBookings = ViewBag.TotalBookings as int? ?? 0;
+    int addressCount  = ViewBag.AddressCount as int? ?? 0;
+    int wishlistCount = ViewBag.WishlistCount as int? ?? 0;
+    string memberTier = ViewBag.MemberTier as string ?? "";
+
+    if (customer != null)
+    {
+        if (ViewBag.TotalOrders == null)
+        {
+            totalOrders = await DbContext.Orders.AsNoTracking().CountAsync(o => o.CustomerId == customer.CustomerId);
+        }
+        if (ViewBag.TotalBookings == null)
+        {
+            totalBookings = await DbContext.ServiceBookings.AsNoTracking()
+                .CountAsync(b => b.CustomerId == customer.CustomerId
+                              || (b.CustomerId == null && customer.Email != null && b.CustomerEmail == customer.Email));
+        }
+        if (ViewBag.AddressCount == null)
+        {
+            addressCount = await DbContext.AddressesNew.AsNoTracking().CountAsync(a => a.CustomerId == customer.CustomerId);
+        }
+        if (ViewBag.WishlistCount == null)
+        {
+            wishlistCount = await DbContext.WishlistsNew.AsNoTracking().CountAsync(w => w.UserId == customer.CustomerId);
+        }
+        if (string.IsNullOrEmpty(memberTier))
+        {
+            var spent = await DbContext.Orders.AsNoTracking()
+                .Where(o => o.CustomerId == customer.CustomerId && (o.Status == "Completed" || o.Status == "DaHoanThanh"))
+                .SumAsync(o => (decimal?)o.TotalAmount) ?? 0m;
+            memberTier = spent >= 5_000_000m ? "Thành viên Kim Cương"
+                       : spent >= 1_500_000m ? "Thành viên Vàng"
+                       : "Thành viên Bạc";
+        }
+    }
+    if (string.IsNullOrEmpty(memberTier)) memberTier = "Thành viên Bạc";
+
+    var ctrl   = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    bool isProfile  = ctrl.Equals("Account", StringComparison.OrdinalIgnoreCase) && action.Equals("Profile", StringComparison.OrdinalIgnoreCase);
+    bool isOrders   = ctrl.Equals("Order", StringComparison.OrdinalIgnoreCase);
+    bool isBookings = ctrl.Equals("Service", StringComparison.OrdinalIgnoreCase) && action.Equals("MyBookings", StringComparison.OrdinalIgnoreCase);
+    bool isAddress  = ctrl.Equals("Address", StringComparison.OrdinalIgnoreCase);
+    bool isWishlist = ctrl.Equals("Account", StringComparison.OrdinalIgnoreCase) && action.Equals("Wishlist", StringComparison.OrdinalIgnoreCase);
+    bool isPassword = ctrl.Equals("Account", StringComparison.OrdinalIgnoreCase) && action.Equals("ChangePassword", StringComparison.OrdinalIgnoreCase);
 }
 
-<div class="account-sidebar">
-    <div class="d-flex align-items-center gap-3 mb-4 pb-4 border-bottom">
-        <div style="width: 50px; height: 50px;">
-            <img src="@avatarUrl" class="rounded-circle w-100 h-100 object-fit-cover header-avatar" alt="User">
+<div class="pf-sidebar-card">
+    <div class="pf-side-head">
+        <div class="pf-side-avatar">
+            <img src="@avatarSrc" id="sideAvatar" alt="@fullName" onerror="this.onerror=null;this.src='/assets/img/avatars/1.png'">
+            <span class="pf-online-dot"></span>
         </div>
-        <div>
-            <h6 class="fw-bold mb-0 text-truncate" style="max-width: 150px;">@displayName</h6>
-            <p class="text-muted small mb-0">Thành viên MotoShop</p>
+        <div class="min-w-0">
+            <div class="pf-side-name text-truncate">@fullName</div>
+            <div class="pf-side-email text-truncate">@email</div>
+            <span class="pf-tier-badge"><i class='bx bxs-crown me-1'></i>@memberTier</span>
         </div>
     </div>
-    <ul class="account-nav">
-        <li class="account-nav-item">
-            <a href="/Account/Profile" class="account-nav-link @(currentPath.Contains("/Account/Profile") ? "active" : "")">
-                <i class='bx bx-user'></i> Thông tin cá nhân
+
+    <ul class="pf-nav-list">
+        <li>
+            <a href="/Account/Profile" class="pf-nav-link @(isProfile ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-user'></i></span>
+                <span class="flex-grow-1">Hồ sơ cá nhân</span>
             </a>
         </li>
-        <li class="account-nav-item">
-            <a href="/Order/Index" class="account-nav-link @(currentPath.Contains("/Order/Index") ? "active" : "")">
-                <i class='bx bx-package'></i> Đơn hàng của tôi
+        <li>
+            <a href="/Order/Index" class="pf-nav-link @(isOrders ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-package'></i></span>
+                <span class="flex-grow-1">Đơn hàng của tôi</span>
+                @if (totalOrders > 0)
+                {
+                    <span class="pf-nav-badge">@totalOrders</span>
+                }
             </a>
         </li>
-        <li class="account-nav-item">
-            <a href="/Account/AddressBook" class="account-nav-link @(currentPath.Contains("/Account/AddressBook") ? "active" : "")">
-                <i class='bx bx-map'></i> Địa chỉ giao hàng
+        <li>
+            <a href="/Service/MyBookings" class="pf-nav-link @(isBookings ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-calendar-check'></i></span>
+                <span class="flex-grow-1">Lịch hẹn dịch vụ</span>
+                @if (totalBookings > 0)
+                {
+                    <span class="pf-nav-badge">@totalBookings</span>
+                }
             </a>
         </li>
-        <li class="account-nav-item">
-            <a href="/Account/Wishlist" class="account-nav-link @(currentPath.Contains("/Account/Wishlist") ? "active" : "")">
-                <i class='bx bx-heart'></i> Sản phẩm yêu thích
+        <li>
+            <a href="/Address/Index" class="pf-nav-link @(isAddress ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-map'></i></span>
+                <span class="flex-grow-1">Sổ địa chỉ</span>
+                @if (addressCount > 0)
+                {
+                    <span class="pf-nav-badge">@addressCount</span>
+                }
             </a>
         </li>
-        <li class="account-nav-item">
-            <a href="/Account/ChangePassword" class="account-nav-link @(currentPath.Contains("/Account/ChangePassword") ? "active" : "")">
-                <i class='bx bx-lock-alt'></i> Đổi mật khẩu
+        <li>
+            <a href="/Account/Wishlist" class="pf-nav-link @(isWishlist ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-heart'></i></span>
+                <span class="flex-grow-1">Yêu thích</span>
+                @if (wishlistCount > 0)
+                {
+                    <span class="pf-nav-badge" id="sidebarWishlistCount">@wishlistCount</span>
+                }
             </a>
         </li>
-        <li class="account-nav-item mt-3 pt-3 border-top">
-            <form asp-controller="Account" asp-action="Logout" method="post" id="logoutFormSidebar" class="d-none">
+        <li>
+            <a href="/Account/ChangePassword" class="pf-nav-link @(isPassword ? "active" : "")">
+                <span class="pf-nav-ic"><i class='bx bx-lock-alt'></i></span>
+                <span class="flex-grow-1">Đổi mật khẩu</span>
+            </a>
+        </li>
+        <li class="pt-2 mt-2 border-top">
+            <form asp-action="Logout" asp-controller="Account" method="post" id="accountSidebarLogoutForm">
                 @Html.AntiForgeryToken()
+                <button type="submit" class="pf-nav-link pf-logout w-100 border-0 bg-transparent text-start">
+                    <span class="pf-nav-ic"><i class='bx bx-log-out-circle'></i></span>
+                    <span class="flex-grow-1">Đăng xuất</span>
+                </button>
             </form>
-            <a href="javascript:void(0)" class="account-nav-link text-danger" onclick="confirmLogoutSidebar()">
-                <i class='bx bx-log-out'></i> Đăng xuất
-            </a>
         </li>
     </ul>
 </div>
-
-<script>
-    function confirmLogoutSidebar() {
-        if(confirm('Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?')) {
-            document.getElementById('logoutFormSidebar').submit();
-        }
-    }
-</script>

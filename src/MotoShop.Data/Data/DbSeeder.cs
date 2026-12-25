@@ -23,7 +23,7 @@ namespace MotoShop.Data.Data
                     await roleManager.CreateAsync(new IdentityRole("Customer"));
                 }
 
-                // 2. SEED ADMIN USER
+                // 2. SEED ADMIN & DEMO USER
                 if (!userManager.Users.Any(u => u.UserName == "admin@motoshop.vn"))
                 {
                     var admin = new IdentityUser
@@ -34,6 +34,34 @@ namespace MotoShop.Data.Data
                     };
                     await userManager.CreateAsync(admin, "Admin@123");
                     await userManager.AddToRoleAsync(admin, "Admin");
+                }
+
+                if (!userManager.Users.Any(u => u.UserName == "user@motoshop.vn"))
+                {
+                    var demoUser = new IdentityUser
+                    {
+                        UserName = "user@motoshop.vn",
+                        Email = "user@motoshop.vn",
+                        EmailConfirmed = true
+                    };
+                    var createRes = await userManager.CreateAsync(demoUser, "User@123");
+                    if (createRes.Succeeded)
+                    {
+                        await userManager.AddToRoleAsync(demoUser, "Customer");
+                        if (!context.Customers.Any(c => c.UserId == demoUser.Id || c.Email == "user@motoshop.vn"))
+                        {
+                            context.Customers.Add(new Customer
+                            {
+                                UserId = demoUser.Id,
+                                FullName = "Khách hàng Demo",
+                                Email = "user@motoshop.vn",
+                                Phone = "0909123456",
+                                Address = "123 Đường Số 1, Quận 1, TP.HCM",
+                                CreatedDate = DateTime.Now
+                            });
+                            await context.SaveChangesAsync();
+                        }
+                    }
                 }
 
                 // 3. SEED STORE SETTINGS
