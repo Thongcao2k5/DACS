@@ -86,13 +86,13 @@ namespace MotoShop.Data.Data
                 {
                     context.Categories.AddRange(new List<Category>
                     {
-                        new Category { CategoryName = "Dầu nhớt & Bôi trơn",  Slug = "dau-nhot-boi-tron",  Icon = "bxs-droplet",     IsActive = true },
-                        new Category { CategoryName = "Lốp xe & Vành",         Slug = "lop-xe-vanh",        Icon = "bx-rotate-right",  IsActive = true },
-                        new Category { CategoryName = "Hệ thống phanh",        Slug = "he-thong-phanh",     Icon = "bxs-stop-circle",  IsActive = true },
-                        new Category { CategoryName = "Giảm xóc",              Slug = "giam-xoc",           Icon = "bx-equalizer",     IsActive = true },
-                        new Category { CategoryName = "Ắc quy & Điện",         Slug = "ac-quy-dien",        Icon = "bx-bolt-circle",   IsActive = true },
-                        new Category { CategoryName = "Mũ & Bảo hộ",           Slug = "mu-bao-ho",          Icon = "bx-hard-hat",      IsActive = true },
-                        new Category { CategoryName = "Phụ tùng & Phụ kiện",   Slug = "phu-tung-phu-kien",  Icon = "bx-cog",           IsActive = true }
+                        new Category { CategoryName = "Dầu nhớt & Bôi trơn",  Slug = "dau-nhot-boi-tron",  Icon = "bxs-droplet",     ImageUrl = "/assets/img/categories/dau-nhot-boi-tron.png", IsActive = true },
+                        new Category { CategoryName = "Lốp xe & Vành",         Slug = "lop-xe-vanh",        Icon = "bx-rotate-right",  ImageUrl = "/assets/img/categories/lop-xe-vanh.png",       IsActive = true },
+                        new Category { CategoryName = "Hệ thống phanh",        Slug = "he-thong-phanh",     Icon = "bxs-stop-circle",  ImageUrl = "/assets/img/categories/he-thong-phanh.png",    IsActive = true },
+                        new Category { CategoryName = "Giảm xóc",              Slug = "giam-xoc",           Icon = "bx-equalizer",     ImageUrl = "/assets/img/categories/giam-xoc.png",          IsActive = true },
+                        new Category { CategoryName = "Ắc quy & Điện",         Slug = "ac-quy-dien",        Icon = "bx-bolt-circle",   ImageUrl = "/assets/img/categories/ac-quy-dien.png",       IsActive = true },
+                        new Category { CategoryName = "Mũ & Bảo hộ",           Slug = "mu-bao-ho",          Icon = "bx-hard-hat",      ImageUrl = "/assets/img/categories/mu-bao-ho.png",         IsActive = true },
+                        new Category { CategoryName = "Phụ tùng & Phụ kiện",   Slug = "phu-tung-phu-kien",  Icon = "bx-cog",           ImageUrl = "/assets/img/categories/phu-tung-phu-kien.png", IsActive = true }
                     });
                     await context.SaveChangesAsync();
                 }
@@ -729,6 +729,221 @@ namespace MotoShop.Data.Data
                     await context.SaveChangesAsync();
                 }
 
+                // 18. SEED BLOG CATEGORIES & BLOGS
+                if (!context.BlogCategories.Any())
+                {
+                    context.BlogCategories.AddRange(
+                        new BlogCategory { Name = "Bảo dưỡng xe máy", Slug = "bao-duong-xe-may" },
+                        new BlogCategory { Name = "Kinh nghiệm chọn phụ tùng", Slug = "kinh-nghiem-chon-phu-tung" },
+                        new BlogCategory { Name = "An toàn & Phượt", Slug = "an-toan-phuot" },
+                        new BlogCategory { Name = "Tin tức & Khuyến mãi", Slug = "tin-tuc-khuyen-mai" }
+                    );
+                    await context.SaveChangesAsync();
+                }
+
+                if (!context.Blogs.Any())
+                {
+                    var blogCats = await context.BlogCategories.ToDictionaryAsync(c => c.Slug ?? "", c => c.Id);
+                    int bcBaoDuong = blogCats.GetValueOrDefault("bao-duong-xe-may", 1);
+                    int bcPhuTung  = blogCats.GetValueOrDefault("kinh-nghiem-chon-phu-tung", bcBaoDuong);
+                    int bcAnToan   = blogCats.GetValueOrDefault("an-toan-phuot", bcBaoDuong);
+                    int bcTinTuc   = blogCats.GetValueOrDefault("tin-tuc-khuyen-mai", bcBaoDuong);
+
+                    context.Blogs.AddRange(
+                        new Blog
+                        {
+                            Title = "Hướng dẫn chọn dầu nhớt phù hợp cho từng dòng xe số, xe tay ga và côn tay",
+                            Slug = "huong-dan-chon-dau-nhot-phu-hop",
+                            CategoryId = bcPhuTung,
+                            Thumbnail = "/Service Image/thay-nhot-xe-may.webp",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-1),
+                            MetaTitle = "Hướng dẫn chọn dầu nhớt xe máy đúng chuẩn | MotoShop",
+                            MetaDescription = "Phân biệt chuẩn JASO MA2, MB và cấp độ nhớt 10W-40, 10W-50 để xe bốc và bền máy hơn.",
+                            Content = @"<p>Dầu nhớt là “máu” của động cơ xe máy. Chọn đúng chuẩn nhớt giúp máy êm, tản nhiệt tốt và kéo dài tuổi thọ chi tiết cơ khí thêm hàng chục nghìn km.</p>
+<h3>1. Phân biệt chuẩn JASO MA2 và JASO MB</h3>
+<ul>
+  <li><strong>JASO MA / MA2:</strong> Dành cho xe số và xe côn tay có ly hợp ướt (Wave, Sirius, Exciter, Winner X), giúp lá côn bám chắc, không bị trượt nồi khi tăng tốc.</li>
+  <li><strong>JASO MB:</strong> Tối ưu hệ số ma sát thấp cho xe tay ga ly hợp khô (Vision, Air Blade, SH, Vario), giúp xe lướt nhẹ và tiết kiệm xăng.</li>
+</ul>
+<h3>2. Nên chọn cấp độ nhớt SAE nào?</h3>
+<p>Tại khí hậu nóng ẩm Việt Nam, nhớt <strong>10W-40</strong> phù hợp đi phố hằng ngày. Nếu thường xuyên đi tour xa, chạy tua cao hoặc xe đã vận hành trên 40.000 km, bạn nên nâng lên <strong>10W-50</strong> hoặc dòng tổng hợp hoàn toàn như Motul 7100 để chống loãng nhớt ở nhiệt độ cao.</p>
+<blockquote>Khuyến nghị từ xưởng MotoShop: Thay nhớt máy mỗi 1.500–2.000 km (bán tổng hợp) hoặc 2.500–3.000 km (tổng hợp toàn phần), kèm thay nhớt láp sau mỗi 2 lần thay nhớt máy đối với xe ga.</blockquote>"
+                        },
+                        new Blog
+                        {
+                            Title = "Lịch bảo dưỡng xe máy định kỳ giúp xe chạy êm, tiết kiệm xăng hơn 15%",
+                            Slug = "cach-bao-duong-xe-may-dinh-ky",
+                            CategoryId = bcBaoDuong,
+                            Thumbnail = "/Service Image/bao-duong-xe-may-tong-quat.webp",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-3),
+                            MetaTitle = "Lịch bảo dưỡng xe máy định kỳ chuẩn hãng | MotoShop",
+                            MetaDescription = "Tổng hợp các mốc km vàng để vệ sinh nồi, thay bugi, lọc gió, nước làm mát và kiểm tra hệ thống phanh.",
+                            Content = @"<p>Nhiều chủ xe chỉ mang xe đi sửa khi xe có dấu hiệu ì máy hoặc chết máy giữa đường. Thực tế, tuân thủ mốc bảo dưỡng định kỳ rẻ hơn rất nhiều so với chi phí đại tu.</p>
+<h3>Các mốc bảo dưỡng quan trọng cần nhớ</h3>
+<ul>
+  <li><strong>Mỗi 2.000 km:</strong> Thay nhớt máy, kiểm tra áp suất lốp và tăng xích (xe số/côn tay).</li>
+  <li><strong>Mỗi 6.000 – 8.000 km:</strong> Vệ sinh bộ nồi CVT (xe ga), kiểm tra má phanh, vệ sinh kim phun và lọc gió.</li>
+  <li><strong>Mỗi 12.000 – 15.000 km:</strong> Thay bugi mới, thay lọc gió, thay nước làm mát và súc rửa buồng đốt.</li>
+  <li><strong>Mỗi 20.000 km:</strong> Kiểm tra dây curoa, bi nồi hoặc bộ nhông sên dĩa để tránh đứt giữa đường.</li>
+</ul>
+<p>Tại xưởng MotoShop, bạn có thể đặt lịch <strong>Kiểm tra tổng quát 20 hạng mục hoàn toàn miễn phí</strong> trước khi quyết định thay thế bất kỳ phụ tùng nào.</p>"
+                        },
+                        new Blog
+                        {
+                            Title = "Top 5 phụ tùng nâng cấp đáng tiền nhất cho xe đi phố & đi tour",
+                            Slug = "top-5-phu-tung-nang-cap",
+                            CategoryId = bcPhuTung,
+                            Thumbnail = "/Service Image/lap-phu-kien-do-choi-xe.webp",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-5),
+                            MetaTitle = "Top 5 phụ tùng nâng cấp xe máy đáng tiền | MotoShop",
+                            MetaDescription = "Gợi ý 5 món nâng cấp thực dụng: lốp Michelin, má phanh Brembo, phuộc YSS/Ohlins, bugi Iridium và bi nồi.",
+                            Content = @"<p>Không cần độ chế rườm rà, chỉ cần tập trung vào 5 món phụ tùng cốt lõi dưới đây, cảm giác lái và độ an toàn của chiếc xe sẽ thay đổi rõ rệt.</p>
+<ol>
+  <li><strong>Lốp không săm bám đường tốt (Michelin Pilot Street 2 / City Grip 2):</strong> Rút ngắn quãng đường phanh khi trời mưa và ôm cua đầm chắc.</li>
+  <li><strong>Má phanh hiệu năng cao (Brembo / Nissin chính hãng):</strong> Bóp phanh nhạy, ít kêu rít và chịu nhiệt tốt khi đổ đèo.</li>
+  <li><strong>Giảm xóc sau nâng cấp (YSS / Ohlins):</strong> Giảm xóc zin thường nhanh yếu sau 2 năm; nâng cấp phuộc giúp qua gờ giảm tốc êm ái, không sàn lắc.</li>
+  <li><strong>Bugi Iridium (NGK):</strong> Đánh lửa gọn và ổn định ở vòng tua cao, giúp xe đề nhạy vào buổi sáng và đốt sạch nhiên liệu hơn.</li>
+  <li><strong>Bộ bi nồi &amp; dây curoa chính hãng cho xe ga:</strong> Khắc phục triệt để bệnh rung đầu khi lên ga nhẹ.</li>
+</ol>"
+                        },
+                        new Blog
+                        {
+                            Title = "Xe tay ga bị rung đầu, hụt ga lúc mới đề pa: Nguyên nhân và cách trị dứt điểm",
+                            Slug = "xe-tay-ga-bi-rung-dau-va-cach-khac-phuc",
+                            CategoryId = bcBaoDuong,
+                            Thumbnail = "/Service Image/ve-sinh-noi-xe-ga.webp",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-7),
+                            MetaTitle = "Cách trị bệnh rung đầu trên xe tay ga | MotoShop",
+                            MetaDescription = "Tìm hiểu lý do xe ga bị giật cục ở dải tốc độ thấp 0-20km/h và quy trình vệ sinh nồi CVT chuẩn.",
+                            Content = @"<p>Tình trạng giật cục, rung đầu xe ở dải tốc độ 0–20 km/h là “bệnh kinh niên” trên Air Blade, Vision, Lead hay SH sau một thời gian di chuyển trong phố kẹt xe.</p>
+<h3>3 thủ phạm chính gây rung đầu</h3>
+<ul>
+  <li><strong>Bụi bẩn bám dày trong chuông nồi và bố ba càng:</strong> Bố bắt không đều vào chuông tạo ra độ rung truyền lên tay lái.</li>
+  <li><strong>Bi nồi bị móp mép (vuông cạnh):</strong> Khi tăng ga, bi lăn không mượt khiến máy gào nhưng xe lên chậm.</li>
+  <li><strong>Lò xo ba càng yếu hoặc dây curoa rão:</strong> Làm sai thời điểm bắt côn.</li>
+</ul>
+<blockquote>Chỉ mất khoảng 30 phút tháo kiểm tra và vệ sinh nồi CVT bằng dung dịch chuyên dụng tại MotoShop, xe sẽ mượt mà và thoát máy hơn hẳn.</blockquote>"
+                        },
+                        new Blog
+                        {
+                            Title = "Dấu hiệu má phanh sắp hết và cách chọn bố thắng phù hợp tránh ăn mòn đĩa",
+                            Slug = "dau-hieu-ma-phanh-mon-va-cach-chon-bo-thang",
+                            CategoryId = bcAnToan,
+                            Thumbnail = "/Service Image/thay-bo-thang-heo-dau.jpg",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-10),
+                            MetaTitle = "Dấu hiệu má phanh mòn và lưu ý thay bố thắng | MotoShop",
+                            MetaDescription = "Đừng đợi đến khi phanh phát ra tiếng kim loại rít chói tai mới thay má phanh vì lúc đó đĩa phanh có thể đã bị xước sâu.",
+                            Content = @"<p>Hệ thống phanh quyết định trực tiếp sự an toàn của bạn trong những tình huống phanh gấp. Kiểm tra má phanh mất chưa tới 1 phút nhưng thường bị bỏ quên.</p>
+<h3>4 dấu hiệu cảnh báo cần thay má phanh ngay</h3>
+<ul>
+  <li>Phanh có tiếng kêu “két két” kim loại chói tai khi bóp nhẹ.</li>
+  <li>Tay phanh hoặc bàn đạp phanh bị sâu bất thường dù đã tăng chỉnh.</li>
+  <li>Soi vào khe heo dầu thấy phần thịt bố mỏng dưới 2 mm.</li>
+  <li>Dầu phanh trong mắt thăm xuống dưới vạch LOWER hoặc chuyển màu đen đục.</li>
+</ul>
+<p>Khi thay má phanh mới tại MotoShop, kỹ thuật viên luôn vệ sinh piston heo dầu, kiểm tra độ đảo đĩa phanh và châm/xả gió dầu phanh DOT4 nếu cần.</p>"
+                        },
+                        new Blog
+                        {
+                            Title = "Khi nào cần thay nhông sên dĩa? Mẹo tăng sên đúng chuẩn tại nhà",
+                            Slug = "khi-nao-can-thay-nhong-sen-dia-chuan",
+                            CategoryId = bcBaoDuong,
+                            Thumbnail = "/Service Image/thay-nhong-sen-dia.jpg",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-13),
+                            MetaTitle = "Cách nhận biết nhông sên dĩa đến hạn thay | MotoShop",
+                            MetaDescription = "Hướng dẫn kiểm tra độ rơ sên, răng dĩa nhọn và cách bôi trơn giúp bộ nhông sên dĩa bền gấp đôi.",
+                            Content = @"<p>Với xe số và xe côn tay, bộ nhông sên dĩa (NSD) mòn không chỉ gây tiếng kêu lạch cạch khó chịu mà còn tiềm ẩn nguy cơ tuột hoặc đứt sên khi chạy nhanh.</p>
+<h3>Nhận biết NSD đã đến lúc thay cả bộ</h3>
+<ul>
+  <li>Răng dĩa sau bị nhọn hoắt như mũi kim hoặc nghiêng hẳn về một phía.</li>
+  <li>Kéo thử sợi sên ở vị trí 3 giờ trên dĩa sau thấy hở ra hơn nửa mắt răng.</li>
+  <li>Sên bị “chùng không đều” — đoạn căng cứng, đoạn lại võng xuống khi quay bánh.</li>
+</ul>
+<p><strong>Lưu ý nhỏ:</strong> Độ chùng tiêu chuẩn của sên thường nằm trong khoảng 20–30 mm. Không nên tăng sên quá căng vì sẽ làm nhanh hỏng bạc đạn đùm và cốt nhông máy.</p>"
+                        },
+                        new Blog
+                        {
+                            Title = "Kinh nghiệm chọn lốp xe máy bám đường tốt khi trời mưa Sài Gòn",
+                            Slug = "kinh-nghiem-chon-lop-xe-may-mua-mua",
+                            CategoryId = bcAnToan,
+                            Thumbnail = "/uploads/categories/lop-xe.jpg",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-16),
+                            MetaTitle = "Chọn lốp xe máy chống trượt mùa mưa | MotoShop",
+                            MetaDescription = "Đọc rãnh thoát nước, năm sản xuất DOT và áp suất lốp chuẩn để an toàn trên mặt đường trơn trượt.",
+                            Content = @"<p>Mùa mưa khiến mặt đường nhựa trơn trượt và ngập nước cục bộ. Một bộ lốp còn gai tốt có rãnh thoát nước sâu giúp giảm đáng kể nguy cơ trượt bánh (hydroplaning).</p>
+<h3>3 tiêu chí chọn lốp an toàn</h3>
+<ul>
+  <li><strong>Kiểm tra mã tuần/năm sản xuất (DOT):</strong> Ưu tiên lốp sản xuất trong vòng 12–18 tháng gần nhất để cao su còn độ đàn hồi tối ưu.</li>
+  <li><strong>Thiết kế gai lốp có rãnh phụ rẽ nước:</strong> Các dòng như Michelin City Grip 2 hay Pilot Street 2 nổi bật nhờ hệ thống rãnh xé nước từ tâm ra mép lốp.</li>
+  <li><strong>Bơm đúng áp suất khuyến cáo:</strong> Lốp quá non dễ cán đinh và méo vành; lốp quá căng làm giảm diện tích tiếp xúc mặt đường.</li>
+</ul>"
+                        },
+                        new Blog
+                        {
+                            Title = "5 lưu ý bảo vệ ắc quy xe máy và cách nhận biết xe sắp hết bình",
+                            Slug = "luu-y-bao-ve-ac-quy-xe-may-ben-lau",
+                            CategoryId = bcPhuTung,
+                            Thumbnail = "/uploads/categories/ac-quy.jpg",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now.AddDays(-19),
+                            MetaTitle = "Cách kiểm tra và kéo dài tuổi thọ ắc quy xe máy | MotoShop",
+                            MetaDescription = "Ắc quy yếu làm xe Smartkey khó mở khóa hoặc hệ thống FI báo lỗi. Xem ngay dấu hiệu cần kiểm tra bình.",
+                            Content = @"<p>Các dòng xe tay ga đời mới tích hợp Smartkey, Idling Stop và phun xăng điện tử FI phụ thuộc hoàn toàn vào sức khỏe bình ắc quy (không còn cần đạp khởi động).</p>
+<h3>Dấu hiệu bình ắc quy đang xuống cấp</h3>
+<ul>
+  <li>Đèn đồng hồ mờ đi rõ rệt khi bấm nút đề, tiếng đề yếu và ngắt quãng.</li>
+  <li>Tính năng Idling Stop (tạm dừng 3 giây) không tự kích hoạt dù xe đủ nhiệt độ.</li>
+  <li>Còi kêu nhỏ tiếng, xi nhan nháy chậm hoặc không đều.</li>
+</ul>
+<p>MotoShop hỗ trợ đo dòng tải CCA miễn phí tại xưởng và <strong>cứu hộ thay bình GS / Yuasa / Motobatt tận nơi</strong> nếu xe bạn bất ngờ hết bình giữa đường.</p>"
+                        },
+                        new Blog
+                        {
+                            Title = "MotoShop ưu đãi mùa bảo dưỡng: Giảm đến 20% gói Combo & Miễn phí kiểm tra 20 hạng mục",
+                            Slug = "motoshop-uu-dai-bao-duong-combo-giam-20",
+                            CategoryId = bcTinTuc,
+                            Thumbnail = "/assets/img/blogs/uu-dai-bao-duong-combo.jpg",
+                            IsPublished = true,
+                            Status = 1,
+                            CreatedDate = DateTime.Now,
+                            MetaTitle = "Ưu đãi gói Combo bảo dưỡng MotoShop | MotoShop",
+                            MetaDescription = "Đặt lịch online nhận ngay ưu đãi Combo bảo dưỡng tiết kiệm tới 20% kèm kiểm tra 20 hạng mục an toàn miễn phí.",
+                            Content = @"<p>Nhằm tri ân khách hàng đồng hành cùng MotoShop, xưởng dịch vụ chính thức áp dụng <strong>chương trình ưu đãi Combo bảo dưỡng toàn diện</strong> dành cho khách đặt lịch trực tuyến.</p>
+<h3>Chi tiết ưu đãi dành cho bạn</h3>
+<ul>
+  <li><strong>Miễn phí 100%</strong> gói kiểm tra tổng quát 20 hạng mục an toàn (phanh, lốp, nhớt, điện, nhông sên, phuộc...).</li>
+  <li><strong>Tiết kiệm đến 20%</strong> khi chọn các gói Combo như Bảo dưỡng Toàn Diện, An Toàn Phanh + Lốp hoặc Rửa xe + Thay nhớt.</li>
+  <li><strong>Ưu tiên giữ slot &amp; kỹ thuật viên riêng</strong> theo đúng khung giờ đã đặt, không phải chờ đợi.</li>
+  <li><strong>Tặng kèm mã giảm giá <code>WELCOME10</code></strong> khi mua phụ tùng chính hãng tại cửa hàng.</li>
+</ul>
+<p>Hãy truy cập mục <a href=""/Service""><strong>Dịch vụ MotoShop</strong></a> ngay hôm nay để chọn gói phù hợp và đặt lịch chỉ trong 30 giây!</p>"
+                        }
+                    );
+                    await context.SaveChangesAsync();
+                }
+
+                var promoBlog = await context.Blogs.FirstOrDefaultAsync(b => b.Slug == "motoshop-uu-dai-bao-duong-combo-giam-20");
+                if (promoBlog != null && promoBlog.Thumbnail == "/uploads/categories/mu-bao-hiem.jpg")
+                {
+                    promoBlog.Thumbnail = "/assets/img/blogs/uu-dai-bao-duong-combo.jpg";
+                    await context.SaveChangesAsync();
+                }
+
                 await RepairMojibakeSeededDataAsync(context);
 
             }
@@ -768,10 +983,19 @@ namespace MotoShop.Data.Data
             };
             foreach (var c in await context.Categories.ToListAsync())
             {
-                if (c.Slug != null && categoryFix.TryGetValue(c.Slug, out var name) && HasMojibake(c.CategoryName))
+                if (c.Slug != null && categoryFix.TryGetValue(c.Slug, out var name))
                 {
-                    c.CategoryName = name;
-                    changed = true;
+                    if (HasMojibake(c.CategoryName))
+                    {
+                        c.CategoryName = name;
+                        changed = true;
+                    }
+                    var expectedImg = $"/assets/img/categories/{c.Slug}.png";
+                    if (string.IsNullOrWhiteSpace(c.ImageUrl))
+                    {
+                        c.ImageUrl = expectedImg;
+                        changed = true;
+                    }
                 }
             }
 

@@ -2,16 +2,17 @@
 @using MotoShop.Data.Models
 @{
     var productUsages = ViewBag.ProductUsages as List<ProductUsage> ?? new List<ProductUsage>();
+    var showcaseBrands = ViewBag.ShowcaseBrands as List<Brand> ?? new List<Brand>();
+    var quickModels = ViewBag.QuickModels as List<MotorbikeModel> ?? new List<MotorbikeModel>();
     ViewData["Title"] = "Trang chủ";
-}
 
-@{
     var flashSale = ViewBag.ActiveFlashSale as MotoShop.Data.Models.Promotion;
     var flashProducts = ViewBag.FlashSaleProducts as List<MotoShop.Business.DTOs.ProductDto>;
     var flashDiscountLabel = flashSale?.DiscountType == MotoShop.Data.Enums.DiscountType.Percent
         ? $"-{flashSale.DiscountValue:0}%"
         : $"-{flashSale?.DiscountValue.ToString("N0")}đ";
 }
+
 @if (flashSale != null)
 {
 <div class="popup-overlay" id="eventPopup">
@@ -48,8 +49,9 @@
         {
           <a href="/Product/Details?slug=@p.Slug" class="popup-prod-item">
             <div class="popup-prod-img">
-              <img src="@p.PrimaryImageUrl" alt="@p.ProductName"
-                   onerror="this.src='/images/placeholder.jpg'" />
+              <img src="@(string.IsNullOrEmpty(p.PrimaryImageUrl) ? "/assets/img/elements/18.jpg" : p.PrimaryImageUrl)"
+                   alt="@p.ProductName"
+                   onerror="this.src='/assets/img/elements/18.jpg'" />
               <span class="popup-prod-pct">@flashDiscountLabel</span>
             </div>
             <div class="popup-prod-info">
@@ -71,36 +73,6 @@
     </div>
   </div>
 </div>
-<script>
-(function() {
-    setTimeout(() => {
-        const el = document.getElementById('eventPopup');
-        if (el) el.style.display = 'flex';
-    }, 800);
-})();
-function closePopup() {
-    const el = document.getElementById('eventPopup');
-    if (el) el.style.display = 'none';
-}
-const endDate = new Date('@flashSale.EndDate.ToString("yyyy-MM-ddTHH:mm:ss")');
-function tick() {
-    const diff = endDate - new Date();
-    if (diff <= 0) {
-        ['cdHours','cdMinutes','cdSeconds'].forEach(id => {
-            document.getElementById(id).textContent = '00';
-        });
-        return;
-    }
-    const h = Math.floor(diff / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    document.getElementById('cdHours').textContent   = String(h).padStart(2,'0');
-    document.getElementById('cdMinutes').textContent = String(m).padStart(2,'0');
-    document.getElementById('cdSeconds').textContent = String(s).padStart(2,'0');
-}
-tick();
-setInterval(tick, 1000);
-</script>
 }
 
 <!-- 1. HERO SLIDER -->
@@ -109,19 +81,13 @@ setInterval(tick, 1000);
 }
 <section class="hero-slider-section p-0">
     <div id="heroSlider" class="carousel slide carousel-fade"
-         data-bs-ride="carousel" data-bs-pause="hover" data-bs-interval="4000">
+         data-bs-ride="carousel" data-bs-pause="hover" data-bs-interval="4500">
 
         <div class="carousel-indicators">
             @for (int i = 0; i < sliders.Count; i++)
             {
-                if (i == 0)
-                {
-                    <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="@i" class="active" aria-current="true"></button>
-                }
-                else
-                {
-                    <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="@i"></button>
-                }
+                <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="@i"
+                        class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")"></button>
             }
         </div>
 
@@ -136,16 +102,20 @@ setInterval(tick, 1000);
                             <div class="hero-slide-overlay"></div>
                             <div class="container h-100 d-flex align-items-center">
                                 <div class="hero-slide-content">
+                                    <span class="hero-kicker"><i class='bx bxs-bolt'></i> MOTOSHOP CHÍNH HÃNG</span>
                                     @if (!string.IsNullOrEmpty(s.Title))
                                     {
                                         <h1 class="hero-slide-title">@s.Title</h1>
                                     }
-                                    @if (!string.IsNullOrEmpty(s.LinkUrl))
-                                    {
-                                        <div class="hero-slide-ctas">
+                                    <div class="hero-slide-ctas d-flex flex-wrap gap-2">
+                                        @if (!string.IsNullOrEmpty(s.LinkUrl))
+                                        {
                                             <a href="@s.LinkUrl" class="btn-hero-slide-primary">XEM NGAY</a>
-                                        </div>
-                                    }
+                                        }
+                                        <a asp-controller="Service" asp-action="Index" class="btn-hero-slide-secondary">
+                                            <i class='bx bx-wrench'></i> ĐẶT LỊCH BẢO DƯỠNG
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -173,6 +143,27 @@ setInterval(tick, 1000);
     </div>
 </section>
 
+<!-- 1B. CHỌN NHANH THEO DÒNG XE -->
+@if (quickModels.Any())
+{
+<section class="bike-quick-bar">
+    <div class="container">
+        <div class="bike-quick-inner">
+            <span class="bike-quick-label"><i class='bx bx-cycling'></i> Tìm đồ theo xe:</span>
+            <div class="bike-quick-pills">
+                @foreach (var m in quickModels)
+                {
+                    <a asp-controller="Product" asp-action="Index" asp-route-searchTerm="@m.ModelName" class="bike-pill">
+                        @m.ModelName
+                    </a>
+                }
+                <a asp-controller="Product" asp-action="Index" class="bike-pill bike-pill-all">Tất cả <i class='bx bx-right-arrow-alt'></i></a>
+            </div>
+        </div>
+    </div>
+</section>
+}
+
 <!-- 2. CATEGORY QUICK ACCESS -->
 <section class="bg-white home-category-section">
     <div class="container">
@@ -182,34 +173,23 @@ setInterval(tick, 1000);
         <div class="cat-row">
             @if (Model.TopCategories != null)
             {
+                var catSlugs = new HashSet<string>
+                {
+                    "dau-nhot-boi-tron", "lop-xe-vanh", "he-thong-phanh",
+                    "giam-xoc", "ac-quy-dien", "mu-bao-ho", "phu-tung-phu-kien"
+                };
                 foreach (var cat in Model.TopCategories)
                 {
-                    string catName = cat.CategoryName.ToUpper();
-                    string iconClass = catName.Contains("NHỚT") || catName.Contains("DẦU") ? "fa-oil-can"
-                                     : catName.Contains("PHANH") || catName.Contains("CHÂN") ? "fa-circle-stop"
-                                     : catName.Contains("LỐP") || catName.Contains("VỎ") ? "fa-record-vinyl"
-                                     : catName.Contains("ẮC QUY") || catName.Contains("BÌNH") ? "fa-battery-full"
-                                     : catName.Contains("ĐỒ CHƠI") || catName.Contains("ĐÈN") ? "fa-lightbulb"
-                                     : catName.Contains("GIẢM XÓC") ? "fa-sliders"
-                                     : catName.Contains("PHỤ TÙNG") || catName.Contains("PHỤ KIỆN") ? "fa-gear"
-                                     : catName.Contains("ĐIỆN") ? "fa-plug"
-                                     : catName.Contains("BẢO DƯỠNG") ? "fa-wrench"
-                                     : "fa-gear";
-                    string gradient = catName.Contains("NHỚT") || catName.Contains("DẦU")
-                                     ? "linear-gradient(135deg,#ff6b6b,#e53e3e)"
-                                     : catName.Contains("LỐP") || catName.Contains("VỎ")
-                                     ? "linear-gradient(135deg,#51cf66,#16a34a)"
-                                     : catName.Contains("PHANH") || catName.Contains("CHÂN")
-                                     ? "linear-gradient(135deg,#339af0,#1d4ed8)"
-                                     : catName.Contains("ẮC QUY") || catName.Contains("BÌNH")
-                                     ? "linear-gradient(135deg,#cc5de8,#7c3aed)"
-                                     : catName.Contains("BẢO DƯỠNG")
-                                     ? "linear-gradient(135deg,#ffa94d,#f59e0b)"
-                                     : "linear-gradient(135deg,#868e96,#495057)";
+                    var catImg = !string.IsNullOrWhiteSpace(cat.ImageUrl)
+                        ? cat.ImageUrl
+                        : (!string.IsNullOrWhiteSpace(cat.Slug) && catSlugs.Contains(cat.Slug)
+                            ? $"/assets/img/categories/{cat.Slug}.png"
+                            : "/assets/img/categories/all-categories.png");
                     <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@cat.CategoryId"
                        class="cat-item text-decoration-none">
-                        <div class="cat-circle" style="background:@gradient;">
-                            <i class="fa-solid @iconClass"></i>
+                        <div class="cat-circle cat-circle-img">
+                            <img src="@catImg" alt="@cat.CategoryName" class="cat-icon-img"
+                                 onerror="this.src='/assets/img/categories/all-categories.png'" />
                         </div>
                         <div class="cat-name">@cat.CategoryName</div>
                         <div class="cat-count">@cat.ProductCount sản phẩm</div>
@@ -217,8 +197,8 @@ setInterval(tick, 1000);
                 }
             }
             <a asp-controller="Product" asp-action="Index" class="cat-item text-decoration-none">
-                <div class="cat-circle" style="background:linear-gradient(135deg,#868e96,#495057);">
-                    <i class="fa-solid fa-grip"></i>
+                <div class="cat-circle cat-circle-img">
+                    <img src="~/assets/img/categories/all-categories.png" asp-append-version="true" alt="Tất cả danh mục" class="cat-icon-img" />
                 </div>
                 <div class="cat-name">Tất cả</div>
                 <div class="cat-count">Xem thêm</div>
@@ -227,29 +207,101 @@ setInterval(tick, 1000);
     </div>
 </section>
 
+<!-- 2B. FLASH SALE STRIP (HIỂN THỊ TRỰC TIẾP TRÊN TRANG CHỦ) -->
+@if (flashSale != null && flashProducts != null && flashProducts.Any())
+{
+<section class="home-sections-bg pt-3">
+    <div class="container">
+        <div class="prod-section-wrap psw-flash flash-strip-card">
+            <div class="section-head flex-wrap gap-2">
+                <div class="section-head-left flex-wrap">
+                    <div class="section-icon"><i class='bx bxs-bolt'></i></div>
+                    <span class="section-label">Flash Sale</span>
+                    <span class="section-badge">@flashSale.Name</span>
+                    <div class="flash-inline-timer ms-md-2">
+                        <span class="fit-label">Kết thúc sau</span>
+                        <span class="fit-box" id="fsHours">00</span>:
+                        <span class="fit-box" id="fsMinutes">00</span>:
+                        <span class="fit-box" id="fsSeconds">00</span>
+                    </div>
+                </div>
+                <a href="/Product/Promotion" class="section-more">Xem tất cả <i class='bx bx-chevron-right'></i></a>
+            </div>
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+                @foreach (var product in flashProducts.Take(4))
+                {
+                    <div class="col">@await Html.PartialAsync("_ProductCard", product)</div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+}
+
 <!-- 3. BANNERS -->
 @{
     var banners = ViewBag.Banners as List<MotoShop.Data.Models.Banner> ?? new List<MotoShop.Data.Models.Banner>();
     var homeTopBanners = banners.Where(b => b.Position == "home-top").ToList();
-    var homeMidBanners = banners.Where(b => b.Position == "home-mid").ToList();
 }
 @if (homeTopBanners.Any())
 {
-    <section class="py-3">
+    <section class="home-sections-bg py-2">
         <div class="container">
             <div class="row g-3">
                 @foreach (var b in homeTopBanners)
                 {
                     <div class="col-md-@(homeTopBanners.Count == 1 ? "12" : "6")">
-                        <a href="@(b.LinkUrl ?? "#")">
+                        <a href="@(b.LinkUrl ?? "#")" class="d-block overflow-hidden rounded-4 shadow-sm home-banner-link">
                             <img src="@b.ImageUrl" alt="@b.Title"
-                                 class="img-fluid rounded-3 w-100" style="object-fit:cover;max-height:180px;" />
+                                 class="img-fluid w-100" style="object-fit:cover;max-height:190px;" />
                         </a>
                     </div>
                 }
             </div>
         </div>
     </section>
+}
+
+<!-- 3B. MUA THEO CÔNG DỤNG / NHU CẦU -->
+@if (productUsages.Any())
+{
+    var usageLabels = new Dictionary<string, (string Label, string Icon)>
+    {
+        ["tang-toc"] = ("Tăng tốc", "bx-tachometer"),
+        ["tiet-kiem-nhien-lieu"] = ("Tiết kiệm xăng", "bx-gas-pump"),
+        ["bao-ve-dong-co"] = ("Bảo vệ động cơ", "bx-shield-quarter"),
+        ["giam-rung"] = ("Giảm rung êm ái", "bx-pulse"),
+        ["tang-hieu-suat-phanh"] = ("An toàn phanh", "bx-stop-circle"),
+        ["phu-hop-xe-tay-ga"] = ("Chuyên xe tay ga", "bx-cycling"),
+        ["phu-hop-xe-so"] = ("Chuyên xe số / côn", "bx-cog"),
+        ["trang-tri-xe"] = ("Độ đẹp & kiểng", "bx-palette")
+    };
+<section class="home-sections-bg py-2">
+    <div class="container">
+        <div class="prod-section-wrap psw-cat">
+            <div class="section-head">
+                <div class="section-head-left">
+                    <div class="section-icon"><i class='bx bx-slider-alt'></i></div>
+                    <span class="section-label">Chọn theo nhu cầu</span>
+                    <span class="section-badge">Gợi ý nhanh</span>
+                </div>
+                <a href="/Product" class="section-more">Tất cả sản phẩm <i class='bx bx-chevron-right'></i></a>
+            </div>
+            <div class="usage-grid pb-2">
+                @foreach (var u in productUsages.Take(8))
+                {
+                    var info = u.Slug != null && usageLabels.TryGetValue(u.Slug, out var mapped)
+                        ? mapped
+                        : (u.Name, "bx-check-shield");
+                    <a href="/products/usage/@u.Slug" class="usage-card text-decoration-none">
+                        <span class="usage-icon"><i class='bx @info.Item2'></i></span>
+                        <span>@info.Item1</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
 }
 
 <!-- 4. FEATURED PRODUCTS -->
@@ -302,69 +354,7 @@ setInterval(tick, 1000);
     </div>
 </section>
 
-<style>
-    /* Brand section layout */
-    .brand-section { padding-top: 24px !important; padding-bottom: 24px !important; }
-    .brand-section h5 {
-        font-size: 13px;
-        letter-spacing: 2px;
-        color: #9ca3af;
-        text-align: center;
-        margin-bottom: 20px !important;
-        font-weight: 600;
-    }
-    /* Logo — trạng thái bình thường */
-    .brand-logo-img {
-        max-width: 100%;
-        max-height: 70px;
-        object-fit: contain;
-        filter: grayscale(30%);
-        opacity: 0.75;
-        transition: filter 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
-    }
-    /* Logo — hover */
-    .brand-item:hover .brand-logo-img {
-        filter: grayscale(0%);
-        opacity: 1;
-        transform: scale(1.05);
-    }
-    .usage-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 12px;
-    }
-    .usage-card {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-height: 56px;
-        padding: 12px 14px;
-        border: 1px solid #edf0f4;
-        border-radius: 8px;
-        background: #fff;
-        color: #2b2c40;
-        font-weight: 700;
-        box-shadow: 0 8px 22px rgba(67, 89, 113, 0.06);
-        transition: transform .15s ease, border-color .15s ease;
-    }
-    .usage-card:hover {
-        transform: translateY(-2px);
-        border-color: #ea3943;
-        color: #ea3943;
-    }
-    .usage-icon {
-        width: 32px;
-        height: 32px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        background: #fff0f1;
-        color: #ea3943;
-        flex: 0 0 auto;
-    }
-</style>
-<!-- 7. NEW PRODUCTS -->
+<!-- 6. NEW PRODUCTS -->
 <section class="home-sections-bg">
     <div class="container">
         <div class="prod-section-wrap psw-new">
@@ -389,71 +379,50 @@ setInterval(tick, 1000);
     </div>
 </section>
 
-<!-- 7. BRAND SHOWCASE -->
+<!-- 7. BRAND SHOWCASE (ĐỘNG TỪ DB) -->
+@if (showcaseBrands.Any())
+{
 <section class="brand-section-new brand-section-mid">
     <div class="container">
         <div class="brand-title">Thương hiệu đồng hành</div>
         <div class="brand-grid-new">
-            <a href="/Product?brandId=132" class="brand-card-new">
-                <div class="brand-logo-wrap b-honda">
-                    <img src="~/assets/img/brand/honda.png" alt="Honda"/>
-                </div>
-                <span class="brand-name-new">Honda</span>
-            </a>
-            <a href="/Product?brandId=133" class="brand-card-new">
-                <div class="brand-logo-wrap b-yamaha">
-                    <img src="~/assets/img/brand/yamaha.png" alt="Yamaha"/>
-                </div>
-                <span class="brand-name-new">Yamaha</span>
-            </a>
-            <a href="/Product?brandId=77" class="brand-card-new">
-                <div class="brand-logo-wrap b-motul">
-                    <img src="~/assets/img/brand/mortul.png" alt="Motul"/>
-                </div>
-                <span class="brand-name-new">Motul</span>
-            </a>
-            <a href="/Product?brandId=79" class="brand-card-new">
-                <div class="brand-logo-wrap b-brembo">
-                    <img src="~/assets/img/brand/brembo.png" alt="Brembo"/>
-                </div>
-                <span class="brand-name-new">Brembo</span>
-            </a>
-            <a href="/Product?brandId=131" class="brand-card-new">
-                <div class="brand-logo-wrap b-michelin">
-                    <img src="~/assets/img/brand/michelin.png" alt="Michelin"/>
-                </div>
-                <span class="brand-name-new">Michelin</span>
-            </a>
-            <a href="/Product?brandId=81" class="brand-card-new">
-                <div class="brand-logo-wrap b-ohlins">
-                    <img src="~/assets/img/brand/ohlins.png" alt="Öhlins"/>
-                </div>
-                <span class="brand-name-new">Öhlins</span>
-            </a>
+            @foreach (var brand in showcaseBrands)
+            {
+                <a asp-controller="Product" asp-action="Index" asp-route-brandId="@brand.BrandId" class="brand-card-new">
+                    <div class="brand-logo-wrap">
+                        <img src="@(string.IsNullOrEmpty(brand.LogoUrl) ? "/assets/img/elements/18.jpg" : brand.LogoUrl)"
+                             alt="@brand.BrandName"
+                             onerror="this.src='/assets/img/elements/18.jpg'" />
+                    </div>
+                    <span class="brand-name-new">@brand.BrandName</span>
+                </a>
+            }
         </div>
     </div>
 </section>
+}
 
 @* ── CATEGORY SECTIONS ── *@
 @{
     var catGroups = ViewBag.CategoryWithProducts as List<MotoShop.Business.DTOs.CategoryWithProductsDto>;
 
-    var catStyles = new Dictionary<int, (string cssClass, string icon)>
+    var catStylesBySlug = new Dictionary<string, (string cssClass, string icon)>
     {
-        { 16, ("psw-yw",   "bx bx-droplet") },
-        { 17, ("psw-blue", "bx bx-circle") },
-        { 18, ("psw-red",  "bx bx-stop-circle") },
-        { 19, ("psw-pu",   "bx bx-adjust") },
-        { 20, ("psw-gn",   "bx bx-bolt-circle") },
-        { 22, ("psw-or",   "bx bx-wrench") },
+        ["dau-nhot-boi-tron"] = ("psw-yw", "bx bx-droplet"),
+        ["lop-xe-vanh"] = ("psw-blue", "bx bx-circle"),
+        ["he-thong-phanh"] = ("psw-red", "bx bx-stop-circle"),
+        ["giam-xoc"] = ("psw-pu", "bx bx-adjust"),
+        ["ac-quy-dien"] = ("psw-gn", "bx bx-bolt-circle"),
+        ["phu-tung-phu-kien"] = ("psw-or", "bx bx-wrench"),
+        ["mu-bao-ho"] = ("psw-cat", "bx bx-shield-alt-2")
     };
 }
 @if (catGroups != null && catGroups.Any())
 {
     foreach (var group in catGroups)
     {
-        var style = catStyles.ContainsKey(group.CategoryId)
-            ? catStyles[group.CategoryId]
+        var style = !string.IsNullOrEmpty(group.Slug) && catStylesBySlug.TryGetValue(group.Slug, out var mapped)
+            ? mapped
             : ("psw-cat", "bx bx-category");
 
         <section class="home-sections-bg">
@@ -530,7 +499,7 @@ setInterval(tick, 1000);
             @foreach (var blog in recentBlogs)
             {
                 <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 blog-card-hover">
                         <img src="@(blog.Thumbnail ?? "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=600")"
                              class="card-img-top" alt="@blog.Title" style="height:200px;object-fit:cover;">
                         <div class="card-body p-4">
@@ -563,6 +532,42 @@ setInterval(tick, 1000);
 </section>
 
 @section Scripts {
+    @if (flashSale != null)
+    {
+    <script>
+        (function() {
+            const storageKey = 'motoshop_popup_closed_@flashSale.Id';
+            if (!sessionStorage.getItem(storageKey)) {
+                setTimeout(() => {
+                    const el = document.getElementById('eventPopup');
+                    if (el) el.style.display = 'flex';
+                }, 900);
+            }
+            window.closePopup = function() {
+                const el = document.getElementById('eventPopup');
+                if (el) el.style.display = 'none';
+                try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+            };
+
+            const endDate = new Date('@flashSale.EndDate.ToString("yyyy-MM-ddTHH:mm:ss")');
+            function tick() {
+                const diff = endDate - new Date();
+                const vals = diff <= 0
+                    ? ['00', '00', '00']
+                    : [
+                        String(Math.floor(diff / 3600000)).padStart(2, '0'),
+                        String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0'),
+                        String(Math.floor((diff % 60000) / 1000)).padStart(2, '0')
+                    ];
+                ['cdHours', 'fsHours'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = vals[0]; });
+                ['cdMinutes', 'fsMinutes'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = vals[1]; });
+                ['cdSeconds', 'fsSeconds'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = vals[2]; });
+            }
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+    }
     <script>
         document.getElementById('newsletterForm')?.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -581,9 +586,9 @@ setInterval(tick, 1000);
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: `email=${encodeURIComponent(email)}`
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (data.success) {
                     Swal.fire({
                         icon: 'success',
@@ -607,6 +612,5 @@ setInterval(tick, 1000);
                 btn.innerText = originalText;
             }
         });
-
     </script>
 }

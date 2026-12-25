@@ -2,23 +2,22 @@
 
 <div class="shopee-rich-mega-menu shadow-lg animate__animated animate__fadeIn">
     <div class="container py-4">
-        <div class="row row-cols-lg-5 row-cols-md-3 row-cols-2 g-4">
+        <div class="row row-cols-lg-4 row-cols-md-3 row-cols-2 g-3">
             @foreach (var parent in Model)
             {
-                var iconClass = "bx-package"; 
-                var catName = parent.CategoryName.ToUpper();
-                if (catName.Contains("NHỚT")) iconClass = "bx-droplet";
-                else if (catName.Contains("LỐP") || catName.Contains("VỎ")) iconClass = "bx-target-lock";
-                else if (catName.Contains("PHANH") || catName.Contains("THẮNG")) iconClass = "bx-disc";
-                else if (catName.Contains("ĐIỆN") || catName.Contains("ĐÈN")) iconClass = "bx-bolt-circle";
-                else if (catName.Contains("MÁY") || catName.Contains("NỒI")) iconClass = "bx-cog";
-                else if (catName.Contains("DÀN ÁO") || catName.Contains("NHỰA")) iconClass = "bx-shape-square";
+                var catImg = !string.IsNullOrWhiteSpace(parent.ImageUrl)
+                    ? parent.ImageUrl
+                    : (!string.IsNullOrWhiteSpace(parent.Slug)
+                        ? $"/assets/img/categories/{parent.Slug}.png"
+                        : "/assets/img/categories/all-categories.png");
 
                 <div class="col">
                     <div class="category-block">
                         <a href="/Product?categoryId=@parent.CategoryId" class="category-main-link">
-                            <div class="category-icon-wrapper">
-                                <i class='bx @iconClass'></i>
+                            <div class="category-icon-wrapper p-1 overflow-hidden">
+                                <img src="@catImg" alt="@parent.CategoryName"
+                                     class="w-100 h-100 object-fit-cover rounded-3"
+                                     onerror="this.src='/assets/img/categories/all-categories.png'" />
                             </div>
                             <span class="category-name">@parent.CategoryName</span>
                         </a>

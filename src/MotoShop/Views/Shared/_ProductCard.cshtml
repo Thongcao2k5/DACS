@@ -14,8 +14,8 @@
                     : "#6b7280";
     var discPct    = Model.CalculatedDiscountPercent > 0 ? Model.CalculatedDiscountPercent : Model.DiscountPercent;
     var isNew      = discPct == 0 && !Model.IsFeatured && (DateTime.Now - Model.CreatedDate).TotalDays <= 14;
-    var stockPct   = Math.Min(100, Math.Max(4, Model.StockCount * 5));
-    var stockColor = Model.StockCount > 20 ? "#22c55e" : Model.StockCount > 5 ? "#f59e0b" : "#ef4444";
+    var stockPct   = Math.Min(100, Math.Max(8, Model.StockCount * 10));
+    var stockColor = Model.StockCount > 5 ? "#f59e0b" : "#ef4444";
     var outOfStock = !Model.IsInStock;
     var reviewCount = Model.Reviews.Count(r => r.IsApproved);
     var avgRating   = reviewCount > 0 ? Model.Reviews.Where(r => r.IsApproved).Average(r => (double)r.Rating) : 0.0;
@@ -65,10 +65,16 @@
             </div>
         }
 
-        @* Nút tim — z-index 10, luôn clickable *@
+        @* Nút tim + xem nhanh *@
         <button type="button" class="pc-wish-btn" onclick="addToWishlist(@Model.ProductId, this)" title="Yêu thích">
             <i class='bx bx-heart'></i>
         </button>
+        @if (!string.IsNullOrEmpty(Model.Slug))
+        {
+            <button type="button" class="pc-qv-btn" onclick="openQuickView('@Model.Slug')" title="Xem nhanh">
+                <i class='bx bx-show'></i>
+            </button>
+        }
     </div>
 
     @* ── NỘI DUNG ── *@
@@ -113,7 +119,7 @@
                 <del class="pc-old-price">@((Model.MinOriginalPrice ?? Model.MinPrice).ToString("N0"))đ</del>
                 @if (savingK > 0)
                 {
-                    <span class="saving-pill">Tiết kiệm @(savingK)k</span>
+                    <span class="saving-pill">-@(savingK)k</span>
                 }
             }
             else
@@ -124,39 +130,37 @@
                     <del class="pc-old-price">@Model.MinOriginalPrice.Value.ToString("N0")đ</del>
                     @if (savingK > 0)
                     {
-                        <span class="saving-pill">Tiết kiệm @(savingK)k</span>
+                        <span class="saving-pill">-@(savingK)k</span>
                     }
                 }
             }
         </div>
 
-        @* Thanh tồn kho *@
-        @if (Model.StockCount > 0)
+        @* Chỉ hiện thanh cảnh báo khi sắp hết hàng để card thoáng *@
+        @if (Model.StockCount == 0)
+        {
+            <div class="pc-out-stock">Hết hàng</div>
+        }
+        else if (Model.StockCount <= 10)
         {
             <div class="pc-stock-wrap">
                 <div class="pc-stock-bar" style="width:@stockPct%;background:@stockColor;"></div>
             </div>
-            <div class="pc-stock-lbl">
-                @(Model.StockCount > 20 ? "✓ Còn hàng" : Model.StockCount > 5 ? $"Còn {Model.StockCount} sp" : $"Sắp hết ({Model.StockCount})")
-            </div>
-        }
-        else
-        {
-            <div class="pc-out-stock">Hết hàng</div>
+            <div class="pc-stock-lbl text-danger fw-semibold">Sắp hết (còn @Model.StockCount)</div>
         }
     </div>
 
     @* ── NÚT HÀNH ĐỘNG ── *@
     <div class="pc-action-row">
         <button type="button" class="btn-cart"
-                onclick="handleAddToCart(@Model.DefaultVariantId)"
+                onclick="handleAddToCart(@Model.DefaultVariantId, 1)"
                 @(outOfStock ? "disabled" : "")>
-            <i class='bx bx-cart-add'></i> Giỏ hàng
+            <i class='bx bx-cart-add'></i> <span>Giỏ hàng</span>
         </button>
         <button type="button" class="btn-buynow"
-                onclick="handleBuyNow(@Model.DefaultVariantId)"
+                onclick="handleBuyNow(@Model.DefaultVariantId, 1)"
                 @(outOfStock ? "disabled" : "")>
-            <i class='bx bxs-zap'></i> Mua ngay
+            <i class='bx bxs-zap'></i> <span>Mua ngay</span>
         </button>
     </div>
 

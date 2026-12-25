@@ -6,7 +6,8 @@
     <title>@ViewData["Title"] - MotoShop Admin</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="/assets/img/favicon/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="~/assets/img/favicon/favicon.ico" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="128x128" href="~/assets/img/favicon/favicon.png" asp-append-version="true" />
     
     <!-- Core CSS -->
     <link rel="stylesheet" href="/assets/vendor/css/core.css" />
@@ -89,7 +90,7 @@
             <div class="app-brand demo">
                 <a asp-area="" asp-controller="Home" asp-action="Index" class="app-brand-link">
                     <span class="app-brand-logo demo">
-                         <i class='bx bxs-bolt-circle text-danger fs-3'></i>
+                         <img src="~/assets/img/favicon/favicon.png" asp-append-version="true" alt="MotoShop" style="width: 28px; height: 28px; border-radius: 6px; object-fit: cover;" />
                     </span>
                     <span class="app-brand-text demo menu-text fw-bolder ms-2">MOTOSHOP</span>
                 </a>

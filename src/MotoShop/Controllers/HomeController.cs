@@ -67,8 +67,9 @@ public class HomeController : Controller
         }) ?? await _productService.GetCategoryWithProductsAsync(6, 4);
 
         var topCategories = categories
+            .Where(c => c.ParentId == null)
             .OrderByDescending(c => c.ProductCount)
-            .Take(5)
+            .Take(7)
             .ToList();
 
         ViewBag.BrandWithProducts = brandProducts;
@@ -104,7 +105,21 @@ public class HomeController : Controller
         ViewBag.ProductUsages = await _context.ProductUsages
             .AsNoTracking()
             .Where(u => u.IsActive)
-            .OrderBy(u => u.Name)
+            .OrderBy(u => u.Id)
+            .ToListAsync();
+
+        ViewBag.ShowcaseBrands = await _context.Brands
+            .AsNoTracking()
+            .Where(b => b.Products.Any(p => p.IsActive && !p.IsDeleted))
+            .OrderByDescending(b => b.Products.Count(p => p.IsActive && !p.IsDeleted))
+            .Take(6)
+            .ToListAsync();
+
+        ViewBag.QuickModels = await _context.MotorbikeModels
+            .AsNoTracking()
+            .Where(m => m.ParentId != null)
+            .OrderBy(m => m.ModelId)
+            .Take(8)
             .ToListAsync();
 
         var now = DateTime.Now;

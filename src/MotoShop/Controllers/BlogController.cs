@@ -36,7 +36,8 @@ namespace MotoShop.Controllers
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                query = query.Where(b => b.Title.Contains(searchTerm));
+                var pattern = $"%{searchTerm.Trim()}%";
+                query = query.Where(b => EF.Functions.ILike(b.Title, pattern));
             }
 
             if (categoryId.HasValue)
@@ -51,8 +52,14 @@ namespace MotoShop.Controllers
                 .Take(pageSize)
                 .ToListAsync();
 
-            // Sử dụng DTO thay vì kiểu nặc danh
-            ViewBag.Categories = await _context.BlogCategories.ToListAsync();
+            ViewBag.Categories = await _context.BlogCategories
+                .Select(c => new BlogCategoryDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    BlogCount = c.Blogs.Count(b => b.IsPublished || b.Status == 1)
+                })
+                .ToListAsync();
 
             ViewBag.RecentPosts = await _context.Blogs
                 .Where(b => b.IsPublished || b.Status == 1)

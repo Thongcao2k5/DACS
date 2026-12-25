@@ -1,9 +1,15 @@
 <div class="text-end p-3 p-md-5" style="position:absolute; top:0; right:0;">
     <i class='bx bx-x fs-1 cursor-pointer text-white' onclick="UI.toggleSearch()"></i>
 </div>
-<div class="text-center px-3" style="width: 100%; max-width: 800px;">
-    <h2 class="fw-bold mb-4 text-white">TÌM KIẾM SẢN PHẨM</h2>
-    <form asp-controller="Product" asp-action="Search" method="get">
-        <input type="text" name="q" class="form-control form-control-lg border-0 border-bottom rounded-0 shadow-none bg-transparent fs-2 text-center text-white" id="searchOverlayInput" placeholder="Nhập tên phụ tùng...">
+<div class="text-center px-3" style="width: 100%; max-width: 760px;">
+    <p class="text-danger fw-bold text-uppercase small mb-2" style="letter-spacing: 1.5px;">MOTOSHOP SEARCH</p>
+    <h2 class="fw-bold mb-4 text-white">TÌM KIẾM PHỤ TÙNG &amp; DỊCH VỤ</h2>
+    <form asp-controller="Product" asp-action="Index" method="get" class="position-relative">
+        <div class="input-group input-group-lg">
+            <input type="text" name="searchTerm" class="form-control border-0 border-bottom border-secondary rounded-0 shadow-none bg-transparent fs-3 text-center text-white" id="searchOverlayInput" placeholder="Nhập tên phụ tùng, mã SKU, dòng xe...">
+            <button type="submit" class="btn btn-danger rounded-pill px-4 ms-2 fw-bold">
+                <i class='bx bx-search'></i> Tìm
+            </button>
+        </div>
     </form>
 </div>

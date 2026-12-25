@@ -30,49 +30,113 @@ namespace MotoShop.Controllers
             _fileService = fileService;
         }
 
-        public async Task<IActionResult> Index(int? categoryId, int page = 1)
+        public async Task<IActionResult> Index(int? categoryId, string? q, string? sort = "popular", int page = 1)
         {
             page = Math.Max(1, page);
             const int pageSize = 9;
+            sort = string.IsNullOrWhiteSpace(sort) ? "popular" : sort.Trim().ToLowerInvariant();
+            var keyword = q?.Trim();
 
-            // 1. Lấy danh sách danh mục để hiển thị bộ lọc (Sidebar)
+            // 1. Danh mục dịch vụ & tổng số dịch vụ active
             var categories = await _context.ServiceCategories
+                .AsNoTracking()
                 .Where(c => c.IsActive)
                 .OrderBy(c => c.DisplayOrder)
                 .ThenBy(c => c.CategoryName)
                 .ToListAsync();
             ViewBag.ServiceCategories = categories;
 
-            // Đếm dịch vụ active theo từng danh mục (tránh dùng nav property chưa Include)
+            var totalAllCount = await _context.Services
+                .AsNoTracking()
+                .CountAsync(s => s.IsActive == true);
+            ViewBag.TotalAllCount = totalAllCount;
+
             var serviceCounts = await _context.Services
+                .AsNoTracking()
                 .Where(s => s.IsActive == true && s.CategoryId.HasValue)
                 .GroupBy(s => s.CategoryId!.Value)
                 .Select(g => new { CategoryId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
             ViewBag.ServiceCounts = serviceCounts;
 
-            // 2. Lấy danh sách dịch vụ thực tế
+            // 2. Top 3 dịch vụ nổi bật cho Hero
+            ViewBag.HeroServices = await _context.Services
+                .AsNoTracking()
+                .Include(s => s.ServiceCategory)
+                .Where(s => s.IsActive == true)
+                .OrderByDescending(s => s.IsPopular)
+                .ThenByDescending(s => s.TotalBookings)
+                .Take(3)
+                .ToListAsync();
+
+            // 3. Combo tiết kiệm từ DB
+            ViewBag.ServiceCombos = await _context.ServiceCombos
+                .AsNoTracking()
+                .Include(c => c.ComboItems)
+                    .ThenInclude(ci => ci.Service)
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DiscountPrice)
+                .Take(6)
+                .ToListAsync();
+
+            // 4. Thông tin cửa hàng & đánh giá gần đây
+            var settings = await _context.StoreSettings.AsNoTracking().FirstOrDefaultAsync();
+            ViewBag.StorePhone = settings?.Phone ?? "0123.456.789";
+            ViewBag.StoreAddress = settings?.Address ?? "Cửa hàng MotoShop";
+
+            ViewBag.RecentReviews = await _context.ServiceReviews
+                .AsNoTracking()
+                .Include(r => r.Customer)
+                .Include(r => r.Service)
+                .Where(r => r.IsApproved)
+                .OrderByDescending(r => r.CreatedDate)
+                .Take(3)
+                .ToListAsync();
+
+            // 5. Truy vấn danh sách dịch vụ có lọc + tìm kiếm + sắp xếp
             var query = _context.Services
+                .AsNoTracking()
                 .Include(s => s.ServiceCategory)
                 .Where(s => s.IsActive == true);
 
-            // Lọc theo danh mục nếu có chọn
             if (categoryId.HasValue)
             {
                 query = query.Where(s => s.CategoryId == categoryId.Value);
                 ViewBag.CurrentCategoryId = categoryId.Value;
             }
 
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                var pattern = $"%{keyword}%";
+                query = query.Where(s =>
+                    EF.Functions.ILike(s.ServiceName, pattern) ||
+                    (s.ShortDescription != null && EF.Functions.ILike(s.ShortDescription, pattern)) ||
+                    (s.Tags != null && EF.Functions.ILike(s.Tags, pattern)));
+            }
+
+            query = sort switch
+            {
+                "price-asc"    => query.OrderBy(s => s.Price).ThenByDescending(s => s.TotalBookings),
+                "price-desc"   => query.OrderByDescending(s => s.Price).ThenByDescending(s => s.TotalBookings),
+                "duration-asc" => query.OrderBy(s => s.Duration ?? 30).ThenByDescending(s => s.TotalBookings),
+                "rating-desc"  => query.OrderByDescending(s => s.AverageRating).ThenByDescending(s => s.TotalReviews),
+                _              => query.OrderByDescending(s => s.IsPopular).ThenByDescending(s => s.TotalBookings)
+            };
+
             var totalCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+            if (page > totalPages) page = totalPages;
+
             var services = await query
-                .OrderByDescending(s => s.TotalBookings)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
-            ViewBag.CurrentPage = page;
-            ViewBag.TotalPages  = (int)Math.Ceiling(totalCount / (double)pageSize);
-            ViewBag.TotalCount  = totalCount;
+            ViewBag.CurrentQuery = keyword;
+            ViewBag.CurrentSort  = sort;
+            ViewBag.CurrentPage  = page;
+            ViewBag.TotalPages   = (int)Math.Ceiling(totalCount / (double)pageSize);
+            ViewBag.TotalCount   = totalCount;
 
             return View(services);
         }

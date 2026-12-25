@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="__RequestVerificationToken" content="@_xsrf.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] - MotoShop</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="~/assets/img/favicon/favicon.ico" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="128x128" href="~/assets/img/favicon/favicon.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/assets/img/favicon/favicon.png" asp-append-version="true" />
     
     <!-- Preconnect để rút ngắn DNS/TLS handshake cho CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -99,6 +104,52 @@
     <footer class="bg-dark text-white py-5 mt-5">
         <partial name="_Footer" />
     </footer>
+
+    <!-- QUICK VIEW MODAL -->
+    <div class="modal fade" id="quickViewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h6 class="modal-title fw-bold text-uppercase text-muted small">Xem nhanh sản phẩm</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4" id="quickViewBody">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-danger" role="status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MINI CART DRAWER -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="miniCartDrawer" aria-labelledby="miniCartDrawerLabel" style="width: 390px; max-width: 100vw;">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold d-flex align-items-center gap-2" id="miniCartDrawerLabel">
+                <i class='bx bx-cart text-danger fs-4'></i>
+                <span>Giỏ hàng của bạn</span>
+                <span class="badge bg-danger rounded-pill" id="miniCartHeaderCount">0</span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+        <div class="offcanvas-body p-3 d-flex flex-column" id="miniCartBody">
+            <div class="text-center text-muted py-5">Đang tải giỏ hàng...</div>
+        </div>
+        <div class="border-top p-3 bg-light" id="miniCartFooter" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-muted fw-semibold">Tạm tính:</span>
+                <span class="fs-5 fw-bolder text-danger" id="miniCartTotal">0đ</span>
+            </div>
+            <div class="d-grid gap-2">
+                <a href="/Cart/Checkout" class="btn btn-danger rounded-pill fw-bold py-2">
+                    <i class='bx bxs-zap me-1'></i> THANH TOÁN NGAY
+                </a>
+                <a href="/Cart" class="btn btn-outline-dark rounded-pill fw-semibold btn-sm">
+                    Xem chi tiết giỏ hàng
+                </a>
+            </div>
+        </div>
+    </div>
 
     <!-- Scripts Order: 1. jQuery, 2. Bootstrap, 3. SweetAlert2, 4. UI Logic -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>

@@ -272,6 +272,29 @@ namespace MotoShop.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> GetMiniCart()
+        {
+            var userId = GetCartUserId();
+            var items = await _cartService.GetCartAsync(userId);
+            return Json(new
+            {
+                count = items.Sum(i => i.Quantity),
+                total = items.Sum(i => i.Total),
+                items = items.Select(i => new
+                {
+                    productVariantId = i.ProductVariantId,
+                    productName = i.ProductName,
+                    variantName = i.VariantName,
+                    imageUrl = string.IsNullOrWhiteSpace(i.ImageUrl) ? "/assets/img/elements/18.jpg" : i.ImageUrl,
+                    price = i.Price,
+                    quantity = i.Quantity,
+                    stockQuantity = i.StockQuantity,
+                    total = i.Total
+                })
+            });
+        }
+
+        [HttpGet]
         public async Task<IActionResult> CheckCoupon(string code, string orderValue, int? directVariantId, int directQuantity = 1)
         {
             if (string.IsNullOrEmpty(code)) return Json(new { success = false, message = "Vui lòng nhập mã." });

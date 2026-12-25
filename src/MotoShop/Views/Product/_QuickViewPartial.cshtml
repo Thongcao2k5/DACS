@@ -1,23 +1,39 @@
 @model MotoShop.Business.DTOs.ProductDto
+@{
+    var imgUrl = string.IsNullOrEmpty(Model.PrimaryImageUrl) ? "/assets/img/elements/18.jpg" : Model.PrimaryImageUrl;
+    var displayPrice = Model.IsFlashSale && Model.FlashSalePrice.HasValue ? Model.FlashSalePrice.Value : Model.MinPrice;
+    var originalPrice = Model.MinOriginalPrice;
+    var maxStock = Math.Max(1, Model.StockCount);
+}
 
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="quickview-img-wrapper rounded-4 overflow-hidden border">
-            <img src="@(Model.PrimaryImageUrl ?? "/assets/img/elements/18.jpg")" class="w-100 h-100 object-fit-cover" alt="@Model.ProductName">
+<div class="row g-4 align-items-center">
+    <div class="col-md-5">
+        <div class="quickview-img-wrapper rounded-4 overflow-hidden border bg-light d-flex align-items-center justify-content-center" style="height: 280px;">
+            <img src="@imgUrl" class="w-100 h-100 object-fit-contain p-3" alt="@Model.ProductName"
+                 onerror="this.src='/assets/img/elements/18.jpg'">
         </div>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-7">
         <div class="quickview-info">
-            <span class="text-danger fw-bold text-uppercase small">@Model.BrandName</span>
-            <h4 class="fw-bold mb-3">@Model.ProductName</h4>
-            
-            <div class="price-box mb-3">
-                @if (Model.MinPrice > 0)
+            <div class="d-flex align-items-center gap-2 mb-1">
+                @if (!string.IsNullOrEmpty(Model.BrandName))
                 {
-                    <h3 class="text-danger fw-bold mb-0">@Model.MinPrice.ToString("N0")đ</h3>
-                    @if (Model.MinOriginalPrice != null && Model.MinOriginalPrice > Model.MinPrice)
+                    <span class="badge bg-light text-danger border border-danger-subtle text-uppercase">@Model.BrandName</span>
+                }
+                @if (!string.IsNullOrEmpty(Model.CategoryName))
+                {
+                    <span class="text-muted small">@Model.CategoryName</span>
+                }
+            </div>
+            <h4 class="fw-bold mb-2 text-dark">@Model.ProductName</h4>
+
+            <div class="price-box d-flex align-items-baseline gap-2 mb-3">
+                @if (displayPrice > 0)
+                {
+                    <h3 class="text-danger fw-bold mb-0">@displayPrice.ToString("N0")đ</h3>
+                    @if (originalPrice != null && originalPrice > displayPrice)
                     {
-                        <del class="text-muted">@Model.MinOriginalPrice.Value.ToString("N0")đ</del>
+                        <del class="text-muted">@originalPrice.Value.ToString("N0")đ</del>
                     }
                 }
                 else
@@ -26,11 +42,50 @@
                 }
             </div>
 
-            <p class="text-muted small line-clamp-3 mb-4">@Model.Description</p>
+            <div class="mb-3 small">
+                @if (Model.IsInStock)
+                {
+                    <span class="text-success fw-semibold"><i class='bx bx-check-circle'></i> Còn @Model.StockCount sản phẩm</span>
+                }
+                else
+                {
+                    <span class="text-danger fw-semibold"><i class='bx bx-x-circle'></i> Tạm hết hàng</span>
+                }
+            </div>
 
-            <div class="quickview-actions d-grid gap-2">
-                <a asp-action="Details" asp-route-slug="@Model.Slug" class="btn btn-outline-danger rounded-pill fw-bold">XEM CHI TIẾT</a>
-                <button onclick="CartApi.addToCart(@Model.DefaultVariantId)" class="btn btn-danger rounded-pill fw-bold">THÊM VÀO GIỎ HÀNG</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="text-muted small line-clamp-3 mb-3">@Model.Description</p>
+            }
+
+            @if (Model.IsInStock)
+            {
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="small fw-bold text-muted">Số lượng:</span>
+                    <div class="input-group input-group-sm" style="width: 118px;">
+                        <button type="button" class="btn btn-outline-secondary" onclick="stepQuickViewQty(-1)">-</button>
+                        <input type="number" id="qvQtyInput" class="form-control text-center fw-bold" value="1" min="1" max="@maxStock" />
+                        <button type="button" class="btn btn-outline-secondary" onclick="stepQuickViewQty(1, @maxStock)">+</button>
+                    </div>
+                </div>
+            }
+
+            <div class="quickview-actions d-flex flex-wrap gap-2">
+                <button type="button"
+                        onclick="handleAddToCart(@Model.DefaultVariantId, parseInt(document.getElementById('qvQtyInput')?.value || '1', 10))"
+                        class="btn btn-danger rounded-pill fw-bold flex-grow-1"
+                        @(Model.IsInStock ? "" : "disabled")>
+                    <i class='bx bx-cart-add me-1'></i> THÊM VÀO GIỎ
+                </button>
+                <button type="button"
+                        onclick="handleBuyNow(@Model.DefaultVariantId, parseInt(document.getElementById('qvQtyInput')?.value || '1', 10))"
+                        class="btn btn-dark rounded-pill fw-bold"
+                        @(Model.IsInStock ? "" : "disabled")>
+                    MUA NGAY
+                </button>
+                <a asp-action="Details" asp-route-slug="@Model.Slug" class="btn btn-outline-secondary rounded-pill fw-bold w-100">
+                    XEM CHI TIẾT & PHÂN LOẠI
+                </a>
             </div>
         </div>
     </div>

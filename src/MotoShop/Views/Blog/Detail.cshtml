@@ -1,8 +1,9 @@
 @model MotoShop.Data.Models.Blog
+@using MotoShop.Business.DTOs
 @{
     ViewData["Title"] = Model.Title;
     var relatedPosts = ViewBag.RelatedPosts as IEnumerable<MotoShop.Data.Models.Blog>;
-    var categories = ViewBag.Categories as IEnumerable<MotoShop.Data.Models.BlogCategory>;
+    var categories = ViewBag.Categories as IEnumerable<BlogCategoryDto>;
 }
 
 <!-- BREADCRUMB -->
@@ -116,7 +117,8 @@
                         {
                             <li class="mb-2">
                                 <a href="/Blog?categoryId=@cat.Id" class="blog-sidebar-link d-flex justify-content-between align-items-center @(Model.CategoryId == cat.Id ? "active" : "")">
-                                    @cat.Name <i class='bx bx-chevron-right'></i>
+                                    <span>@cat.Name</span>
+                                    <span class="badge bg-light text-dark rounded-pill border">@cat.BlogCount</span>
                                 </a>
                             </li>
                         }

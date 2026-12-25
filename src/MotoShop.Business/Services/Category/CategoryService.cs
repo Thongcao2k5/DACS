@@ -31,6 +31,8 @@ namespace MotoShop.Business.Services
                     CategoryId = c.CategoryId,
                     CategoryName = c.CategoryName,
                     Slug = c.Slug,
+                    ParentId = c.ParentId,
+                    ImageUrl = c.ImageUrl,
                     Icon = c.Icon,
                     IsActive = c.IsActive,
                     ProductCount = c.Products.Count
