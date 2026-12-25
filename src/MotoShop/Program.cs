@@ -182,6 +182,7 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddTransient<IEmailSender, EmailSender>();
+builder.Services.AddHttpClient();
 builder.Services.AddHttpClient<IGhnService, GhnService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
