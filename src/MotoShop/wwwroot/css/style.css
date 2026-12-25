@@ -118,7 +118,7 @@ body {
     z-index: 1000;
 }
 
-/* Hiá»ƒn thá»‹ Mega Menu khi hover trÃªn Desktop */
+/* Hiển thị Mega Menu khi hover trên Desktop */
 @media (min-width: 992px) {
     .mega-menu-wrapper:hover .mega-menu {
         visibility: visible;
@@ -349,14 +349,14 @@ body {
     font-size: 0.86rem;
 }
 
-/* ThÃ nh pháº§n Nav thu nhá» - Máº·c Ä‘á»‹nh áº©n */
+/* Thành phần Nav thu nhỏ - Mặc định ẩn */
 .nav-shrink-wrapper { display: none; flex: 1; }
 
 /* =========================================================
-   SHRINK STATE LOGIC (Khi cuá»™n trang)
+   SHRINK STATE LOGIC (Khi cuộn trang)
    ========================================================= */
 
-/* áº¨n Top Header */
+/* Ẩn Top Header */
 .header-shrink .top-header {
     height: 0;
     padding: 0;
@@ -364,16 +364,16 @@ body {
     opacity: 0;
 }
 
-/* Biáº¿n Main Header thÃ nh dÃ²ng duy nháº¥t chá»©a Logo - Menu - Icons */
+/* Biến Main Header thành dòng duy nhất chứa Logo - Menu - Icons */
 .header-shrink .main-header {
     padding: 10px 0;
 }
 
 .header-shrink .header-search {
-    display: none !important; /* áº¨n search bar */
+    display: none !important; /* Ẩn search bar */
 }
 
-/* Hiá»ƒn thá»‹ Menu á»Ÿ giá»¯a Logo vÃ  Icons khi cuá»™n */
+/* Hiển thị Menu ở giữa Logo và Icons khi cuộn */
 .header-shrink .nav-shrink-wrapper {
     display: flex !important;
     justify-content: center;
@@ -382,7 +382,7 @@ body {
 
 .header-shrink .main-header {
     padding: 12px 0;
-    justify-content: space-between; /* Äáº£m báº£o Logo bÃªn trÃ¡i, Icons bÃªn pháº£i */
+    justify-content: space-between; /* Đảm bảo Logo bên trái, Icons bên phải */
 }
 
 /* Nav luôn hiển thị khi scroll */
@@ -390,7 +390,7 @@ body {
     display: block !important;
 }
 
-/* Hiá»‡n icon search thay tháº¿ */
+/* Hiện icon search thay thế */
 .shrink-search-toggle { display: none; cursor: pointer; font-size: 1.5rem; }
 .header-shrink .shrink-search-toggle { display: block; }
 
@@ -415,25 +415,25 @@ body {
     padding: 10px;
     display: none;
     z-index: 1000;
-    /* margin-top: 15px; <- XÃ³a cÃ¡i nÃ y Ä‘á»ƒ trÃ¡nh máº¥t hover */
+    /* margin-top: 15px; <- Xóa cái này để tránh mất hover */
     border: 1px solid rgba(0,0,0,0.05);
     transform-origin: top right;
     animation: fadeInUp 0.3s ease-out;
-    padding-top: 10px; /* ThÃªm padding thay vÃ¬ margin */
+    padding-top: 10px; /* Thêm padding thay vì margin */
 }
 
-/* Cáº§u ná»‘i trong suá»‘t Ä‘á»ƒ giá»¯ hover khÃ´ng bá»‹ máº¥t khi di chuyá»ƒn tá»« icon xuá»‘ng menu */
+/* Cầu nối trong suốt để giữ hover không bị mất khi di chuyển từ icon xuống menu */
 .dropdown-menu-custom::after {
     content: '';
     position: absolute;
-    top: -20px; /* Láº¥p Ä‘áº§y khoáº£ng trá»‘ng phÃ­a trÃªn */
+    top: -20px; /* Lấp đầy khoảng trống phía trên */
     left: 0;
     width: 100%;
     height: 20px;
     background: transparent;
 }
 
-/* Táº¡o mÅ©i tÃªn nhá» trá» lÃªn */
+/* Tạo mũi tên nhỏ trỏ lên */
 .dropdown-menu-custom::before {
     content: '';
     position: absolute;
@@ -463,7 +463,7 @@ body {
     justify-content: center;
 }
 
-.bg-light-primary { background: rgba(230, 0, 35, 0.1); } /* MÃ u Ä‘á» thÆ°Æ¡ng hiá»‡u má» */
+.bg-light-primary { background: rgba(230, 0, 35, 0.1); } /* Màu đỏ thương hiệu mờ */
 
 .dropdown-item-custom {
     display: flex;
@@ -518,7 +518,7 @@ body {
 }
 
 @media (max-width: 991px) {
-    /* Header cá»‘ Ä‘á»‹nh ngay tá»« Ä‘áº§u trÃªn mobile Ä‘á»ƒ trÃ¡nh giáº­t khi cuá»™n */
+    /* Header cố định ngay từ đầu trên mobile để tránh giật khi cuộn */
     .main-header-wrapper {
         position: sticky !important;
         top: 0 !important;
@@ -526,7 +526,7 @@ body {
         width: 100%;
         background: #fff;
         box-shadow: 0 2px 15px rgba(0,0,0,0.08);
-        z-index: 1020; /* Giáº£m z-index xuá»‘ng Ä‘á»ƒ tháº¥p hÆ¡n Offcanvas (1045+) */
+        z-index: 1020; /* Giảm z-index xuống để thấp hơn Offcanvas (1045+) */
         animation: none !important; 
         transition: none !important;
     }
@@ -572,7 +572,7 @@ body {
     .action-item i { font-size: 1.35rem; }
     .shrink-search-toggle { display: flex !important; }
 
-    /* KhÃ´ng hiá»‡n dropdown hover trÃªn mobile */
+    /* Không hiện dropdown hover trên mobile */
     .action-item:hover .dropdown-menu-custom { display: none !important; }
     
     .action-item a {
@@ -585,7 +585,7 @@ body {
         text-decoration: none;
     }
 
-    /* Fix Cart Badge trÃªn mobile */
+    /* Fix Cart Badge trên mobile */
     .cart-badge {
         top: 4px;
         right: 2px;
@@ -593,7 +593,7 @@ body {
         font-size: 9px;
     }
 
-    /* Äáº£m báº£o Menu Mobile Hamburger luÃ´n hiá»ƒn thá»‹ rÃµ */
+    /* Đảm bảo Menu Mobile Hamburger luôn hiển thị rõ */
     .action-item[data-bs-toggle="offcanvas"] {
         color: var(--primary-color);
         font-size: 1.6rem;
@@ -601,10 +601,10 @@ body {
 }
 
 @media (max-width: 360px) {
-    .header-logo span { display: none; } /* TrÃªn mÃ n hÃ¬nh cá»±c nhá» chá»‰ hiá»‡n icon logo */
+    .header-logo span { display: none; } /* Trên màn hình cực nhỏ chỉ hiện icon logo */
 }
 
-    /* Khi á»Ÿ tráº¡ng thÃ¡i shrink trÃªn mobile, ta giá»¯ nguyÃªn kÃ­ch thÆ°á»›c Ä‘á»ƒ trÃ¡nh giáº­t */
+    /* Khi ở trạng thái shrink trên mobile, ta giữ nguyên kích thước để tránh giật */
     .header-shrink .main-header {
         padding: 0;
     }
@@ -646,7 +646,7 @@ body {
     pointer-events: none;
 }
 
-/* áº¨n máº·c Ä‘á»‹nh náº¿u khÃ´ng muá»‘n dÃ¹ng hiá»‡u á»©ng nÃ y */
+/* Ẩn mặc định nếu không muốn dùng hiệu ứng này */
 .no-loader #pageLoader {
     display: none !important;
 }
@@ -676,10 +676,10 @@ section { padding: 60px 0; }
 .section-title.center::after { left: 50%; transform: translateX(-50%); }
 
 /* =========================================================
-   HOME PAGE COMPONENTS NÃ‚NG CAO
+   HOME PAGE COMPONENTS NÂNG CAO
    ========================================================= */
 
-/* 1. PRODUCT CARDS CHUYÃŠN NGHIá»†P */
+/* 1. PRODUCT CARDS CHUYÊN NGHIỆP */
 .product-card {
     background: #fff;
     border: 1px solid #f0f0f0;
@@ -720,7 +720,7 @@ section { padding: 60px 0; }
     transform: scale(1.1);
 }
 
-/* NÃºt ThÃªm vÃ o giá» - Tá»‘i Æ°u Mobile */
+/* Nút Thêm vào giỏ - Tối ưu Mobile */
 .btn-add-cart {
     background: var(--dark-color);
     color: #fff;
@@ -729,7 +729,7 @@ section { padding: 60px 0; }
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 45px; /* Máº·c Ä‘á»‹nh lÃ  nÃºt trÃ²n/vuÃ´ng trÃªn mobile */
+    width: 45px; /* Mặc định là nút tròn/vuông trên mobile */
     height: 45px;
     padding: 0;
     position: absolute;
@@ -2150,11 +2150,11 @@ section { padding: 60px 0; }
    ========================================================= */
 footer {
     background-color: #111 !important;
-    color: #eee !important; /* MÃ u chá»¯ máº·c Ä‘á»‹nh cho footer */
+    color: #eee !important; /* Màu chữ mặc định cho footer */
 }
 
 footer p, footer span {
-    color: #bbb; /* MÃ u chá»¯ nháº¹ hÆ¡n cho cÃ¡c Ä‘oáº¡n vÄƒn vÃ  span */
+    color: #bbb; /* Màu chữ nhẹ hơn cho các đoạn văn và span */
 }
 
 .footer-description {
@@ -2239,7 +2239,7 @@ footer h5 {
 }
 
     #filterForm > div {
-        min-width: 0; /* fix trÃ n */
+        min-width: 0; /* fix tràn */
     }
 .filter-item {
     min-width: 200px;
@@ -2298,12 +2298,12 @@ footer h5 {
 }
 .pagination-container {
     display: flex;
-    justify-content: space-between; /* 2 bÃªn + giá»¯a */
+    justify-content: space-between; /* 2 bên + giữa */
     align-items: center;
     padding: 12px 16px;
 }
 
-    /* ðŸŽ¯ CÄ‚N GIá»®A pagination */
+    /* 🎯 CĂN GIỮA pagination */
     .pagination-container nav {
         flex: 1;
         display: flex;
