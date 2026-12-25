@@ -195,10 +195,14 @@ namespace MotoShop.Controllers
             if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
                 return Json(new { products = new List<object>(), categories = new List<object>(), brands = new List<object>() });
 
+            var rawTerm = term.Trim();
             var search = MotoShop.Business.Helpers.VietnameseStringHelper.NormalizeKeyword(term);
+            var slugSearch = search.Replace(' ', '-');
 
-            var products = await _unitOfWork.Repository<Product>().Find(p => p.IsActive && 
-                (EF.Functions.Collate(p.ProductName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || p.ProductName.ToLower().Contains(search)))
+            var products = await _unitOfWork.Repository<Product>().Find(p => p.IsActive &&
+                (EF.Functions.ILike(p.ProductName, $"%{rawTerm}%") ||
+                 EF.Functions.ILike(p.ProductName, $"%{search}%") ||
+                 (p.Slug != null && EF.Functions.ILike(p.Slug, $"%{slugSearch}%"))))
                 .Include(p => p.Images)
                 .Include(p => p.Variants)
                 .Take(5)
@@ -212,7 +216,9 @@ namespace MotoShop.Controllers
                 .ToListAsync();
 
             var matchedCats = await _unitOfWork.Repository<Category>().Find(c =>
-                EF.Functions.Collate(c.CategoryName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || c.CategoryName.ToLower().Contains(search))
+                EF.Functions.ILike(c.CategoryName, $"%{rawTerm}%") ||
+                EF.Functions.ILike(c.CategoryName, $"%{search}%") ||
+                (c.Slug != null && EF.Functions.ILike(c.Slug, $"%{slugSearch}%")))
                 .Take(3)
                 .Select(c => new { c.CategoryId, c.CategoryName })
                 .ToListAsync();
@@ -229,7 +235,8 @@ namespace MotoShop.Controllers
             }).ToList();
 
             var matchedBrands = await _unitOfWork.Repository<Brand>().Find(b =>
-                EF.Functions.Collate(b.BrandName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || b.BrandName.ToLower().Contains(search))
+                EF.Functions.ILike(b.BrandName, $"%{rawTerm}%") ||
+                EF.Functions.ILike(b.BrandName, $"%{search}%"))
                 .Take(3)
                 .Select(b => new { b.BrandId, b.BrandName })
                 .ToListAsync();

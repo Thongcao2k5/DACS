@@ -28,17 +28,22 @@ namespace MotoShop.Controllers
 
             try
             {
-                var existed = await _context.Database.SqlQueryRaw<int>(
-                    "SELECT 1 as Value FROM NewsletterSubscriptions WHERE Email = {0}", email
-                ).ToListAsync();
+                var normalizedEmail = email.Trim();
+                var existed = await _context.NewsletterSubscriptions
+                    .AnyAsync(n => n.Email.ToLower() == normalizedEmail.ToLower());
 
-                if (existed.Count > 0)
+                if (existed)
                 {
                     return Json(new { success = false, message = "Email này đã được đăng ký nhận tin từ trước." });
                 }
 
-                string sql = "INSERT INTO NewsletterSubscriptions (Email, SubscribedAt, IsActive) VALUES ({0}, {1}, 1)";
-                await _context.Database.ExecuteSqlRawAsync(sql, email, DateTime.Now);
+                _context.NewsletterSubscriptions.Add(new MotoShop.Data.Models.NewsletterSubscription
+                {
+                    Email = normalizedEmail,
+                    SubscribedAt = DateTime.Now,
+                    IsActive = true
+                });
+                await _context.SaveChangesAsync();
 
                 // GỬI EMAIL XÁC NHẬN NGAY LẬP TỨC
                 await _emailService.SendEmailAsync(email, "[MOTOSHOP] ĐĂNG KÝ NHẬN TIN THÀNH CÔNG", 

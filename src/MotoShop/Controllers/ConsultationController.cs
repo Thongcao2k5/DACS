@@ -22,17 +22,15 @@ namespace MotoShop.Controllers
             if (string.IsNullOrEmpty(request.Phone)) 
                 return Json(new { success = false, message = "Vui lòng nhập số điện thoại" });
 
-            // Logic thêm mới vào database mà không dùng Model cũ (để tránh conflict)
-            // Sử dụng execute sql raw để cực kỳ an toàn cho code hiện tại
-            string sql = "INSERT INTO Consultations (CustomerName, Phone, Message, ProductId, CreatedAt) VALUES ({0}, {1}, {2}, {3}, {4})";
-            
-            object name = request.Name ?? "Khách hàng";
-            object phone = request.Phone ?? "";
-            object message = request.Message ?? "";
-            object productId = (object?)request.ProductId ?? DBNull.Value;
-            object createdAt = DateTime.Now;
-
-            await _context.Database.ExecuteSqlRawAsync(sql, name, phone, message, productId, createdAt);
+            _context.Consultations.Add(new MotoShop.Data.Models.Consultation
+            {
+                CustomerName = request.Name ?? "Khách hàng",
+                Phone = request.Phone ?? "",
+                Message = request.Message ?? "",
+                ProductId = request.ProductId,
+                CreatedAt = DateTime.Now
+            });
+            await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = "Cảm ơn bạn! Chúng tôi sẽ liên hệ tư vấn sớm nhất." });
         }

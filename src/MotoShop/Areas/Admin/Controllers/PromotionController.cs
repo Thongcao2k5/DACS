@@ -416,7 +416,11 @@ namespace MotoShop.Areas.Admin.Controllers
         {
             try
             {
-                var subscribers = await _context.Database.SqlQueryRaw<string>("SELECT Email FROM NewsletterSubscriptions WHERE IsActive = 1").ToListAsync();
+                var subscribers = await _context.NewsletterSubscriptions
+                    .AsNoTracking()
+                    .Where(n => n.IsActive)
+                    .Select(n => n.Email)
+                    .ToListAsync();
                 foreach (var email in subscribers)
                 {
                     await _emailService.SendPromotionEmailAsync(

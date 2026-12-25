@@ -61,17 +61,21 @@ namespace MotoShop.Business.Services
                 }
             }
 
-            // Lọc theo từ khóa
+            // Lọc theo từ khóa (hỗ trợ cả có dấu và không dấu/slug trên PostgreSQL)
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
+                var rawTerm = searchTerm.Trim();
                 var search = MotoShop.Business.Helpers.VietnameseStringHelper.NormalizeKeyword(searchTerm);
-                query = query.Where(p => 
-                    EF.Functions.Collate(p.ProductName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || p.ProductName.ToLower().Contains(search) || 
-                    (p.Description != null && (EF.Functions.Collate(p.Description, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || p.Description.ToLower().Contains(search))) ||
-                    (p.Brand != null && (EF.Functions.Collate(p.Brand.BrandName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || p.Brand.BrandName.ToLower().Contains(search))) ||
-                    (p.Category != null && (EF.Functions.Collate(p.Category.CategoryName, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || p.Category.CategoryName.ToLower().Contains(search))) ||
-                    p.ProductProductUsages.Any(u => u.ProductUsage != null && (EF.Functions.Collate(u.ProductUsage.Name, "SQL_Latin1_General_CP1_CI_AI").Contains(search) || u.ProductUsage.Name.ToLower().Contains(search))) ||
-                    p.Variants.Any(v => v.SKU != null && v.SKU.ToLower().Contains(search)));
+                var slugSearch = search.Replace(' ', '-');
+                query = query.Where(p =>
+                    EF.Functions.ILike(p.ProductName, $"%{rawTerm}%") ||
+                    EF.Functions.ILike(p.ProductName, $"%{search}%") ||
+                    (p.Slug != null && EF.Functions.ILike(p.Slug, $"%{slugSearch}%")) ||
+                    (p.Description != null && (EF.Functions.ILike(p.Description, $"%{rawTerm}%") || EF.Functions.ILike(p.Description, $"%{search}%"))) ||
+                    (p.Brand != null && (EF.Functions.ILike(p.Brand.BrandName, $"%{rawTerm}%") || EF.Functions.ILike(p.Brand.BrandName, $"%{search}%"))) ||
+                    (p.Category != null && (EF.Functions.ILike(p.Category.CategoryName, $"%{rawTerm}%") || EF.Functions.ILike(p.Category.CategoryName, $"%{search}%") || (p.Category.Slug != null && EF.Functions.ILike(p.Category.Slug, $"%{slugSearch}%")))) ||
+                    p.ProductProductUsages.Any(u => u.ProductUsage != null && (EF.Functions.ILike(u.ProductUsage.Name, $"%{rawTerm}%") || EF.Functions.ILike(u.ProductUsage.Name, $"%{search}%") || (u.ProductUsage.Slug != null && EF.Functions.ILike(u.ProductUsage.Slug, $"%{slugSearch}%")))) ||
+                    p.Variants.Any(v => v.SKU != null && EF.Functions.ILike(v.SKU, $"%{rawTerm}%")));
             }
 
             // Lọc theo danh mục (bao gồm sub-categories)

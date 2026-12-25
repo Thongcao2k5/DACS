@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: motoshop-dacs
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: AppUrl
+        sync: false
+      - key: AppSettings__SiteUrl
+        sync: false
+      - key: GHN__ApiKey
+        sync: false
+      - key: GHN__ShopId
+        sync: false
+      - key: Payment__VnPay__TmnCode
+        sync: false
+      - key: Payment__VnPay__HashSecret
+        sync: false
+      - key: SmtpSettings__User
+        sync: false
+      - key: SmtpSettings__Pass
+        sync: false
+      - key: EmailSettings__SenderEmail
+        sync: false
+      - key: EmailSettings__SmtpPassword
+        sync: false
+      - key: Authentication__Google__ClientId
+        sync: false
+      - key: Authentication__Google__ClientSecret
+        sync: false
+      - key: Authentication__Facebook__AppId
+        sync: false
+      - key: Authentication__Facebook__AppSecret
+        sync: false

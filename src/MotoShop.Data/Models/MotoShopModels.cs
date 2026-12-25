@@ -977,4 +977,29 @@ namespace MotoShop.Data.Models
         [NotMapped]
         public TimeSpan TimeRemaining => EndDate > DateTime.Now ? EndDate - DateTime.Now : TimeSpan.Zero;
     }
+
+    [Table("Consultations")]
+    public class Consultation
+    {
+        [Key]
+        public int Id { get; set; }
+        [Required, StringLength(200)]
+        public string CustomerName { get; set; } = string.Empty;
+        [Required, StringLength(50)]
+        public string Phone { get; set; } = string.Empty;
+        public string? Message { get; set; }
+        public int? ProductId { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+    }
+
+    [Table("NewsletterSubscriptions")]
+    public class NewsletterSubscription
+    {
+        [Key]
+        public int Id { get; set; }
+        [Required, StringLength(255)]
+        public string Email { get; set; } = string.Empty;
+        public DateTime SubscribedAt { get; set; } = DateTime.Now;
+        public bool IsActive { get; set; } = true;
+    }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MotoShop.Data.Enums;
 using MotoShop.Data.Models;
@@ -643,6 +643,89 @@ namespace MotoShop.Data.Data
                             IsActive = true
                         }
                     );
+                    await context.SaveChangesAsync();
+                }
+
+                // 15. SEED WEIGHT GROUPS
+                if (!context.WeightGroups.Any())
+                {
+                    context.WeightGroups.AddRange(
+                        new WeightGroup { Name = "Hàng nhẹ", DefaultWeight = 300, MinWeight = 1, MaxWeight = 499, Description = "Bugi, xi nhan, bao tay, lọc gió, dây dầu, phụ kiện nhỏ" },
+                        new WeightGroup { Name = "Hàng trung bình", DefaultWeight = 1000, MinWeight = 500, MaxWeight = 1999, Description = "Dầu nhớt 1L, đĩa phanh, heo dầu, nhông sên dĩa, ắc quy nhỏ" },
+                        new WeightGroup { Name = "Hàng nặng", DefaultWeight = 3000, MinWeight = 2000, MaxWeight = 4999, Description = "Lốp xe, giảm xóc bộ đôi, ắc quy lớn, bình nhớt 4L" },
+                        new WeightGroup { Name = "Hàng rất nặng", DefaultWeight = 6000, MinWeight = 5000, MaxWeight = 50000, Description = "Bộ phuộc + bình dầu, bộ lốp + vành, động cơ" }
+                    );
+                    await context.SaveChangesAsync();
+                }
+
+                // 16. SEED EVENT POPUP
+                if (!context.EventPopups.Any())
+                {
+                    context.EventPopups.Add(new EventPopup
+                    {
+                        EventType = "FlashSale",
+                        Title = "Flash Sale Cuối Tuần — Giảm đến 40%!",
+                        Subtitle = "Chỉ còn trong thời gian giới hạn",
+                        Description = "Áp dụng cho tất cả sản phẩm Phụ tùng & Phụ kiện",
+                        Conditions = "Đơn tối thiểu 200k · Mỗi KH 1 lần/ngày",
+                        CouponCode = "FLASHSALE40",
+                        CtaText = "Mua ngay",
+                        CtaUrl = "/Product/Promotion",
+                        StartDate = DateTime.Now.AddDays(-1),
+                        EndDate = DateTime.Now.AddDays(7),
+                        TotalQty = 200,
+                        IsEnabled = true
+                    });
+                    await context.SaveChangesAsync();
+                }
+
+                // 17. SYNC LOCAL BRAND LOGOS IF USING DEFAULT WIKIMEDIA/EMPTY URLS
+                var localBrandLogos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["Honda"] = "/uploads/brands/honda.svg",
+                    ["Yamaha"] = "/uploads/brands/yamaha.svg",
+                    ["Michelin"] = "/uploads/brands/michelin.svg",
+                    ["Castrol"] = "/uploads/brands/castrol.svg",
+                    ["Yuasa"] = "/uploads/brands/yuasa.svg",
+                    ["AGV"] = "/uploads/brands/agv.svg",
+                    ["Brembo"] = "/uploads/brands/brembo.svg",
+                    ["Liqui Moly"] = "/uploads/brands/liquimoly.svg",
+                    ["Motul"] = "/uploads/brands/motul.svg",
+                    ["NGK"] = "/uploads/brands/ngk.svg",
+                    ["Ohlins"] = "/uploads/brands/ohlins.svg",
+                    ["YSS"] = "/uploads/brands/yss.png",
+                    ["Motobatt"] = "/uploads/brands/motobatt.png",
+                    ["MTX"] = "/uploads/brands/mtx.png",
+                    ["CRG"] = "/uploads/brands/crg.png",
+                    ["FKR"] = "/uploads/brands/fkr.png",
+                    ["FMF"] = "/uploads/brands/fmf.png",
+                    ["Faito"] = "/uploads/brands/faito.png",
+                    ["Kozi"] = "/uploads/brands/kozi.png",
+                    ["Orange"] = "/uploads/brands/orange.png",
+                    ["RGV"] = "/uploads/brands/rgv.png",
+                    ["Apido"] = "/uploads/brands/apido.png",
+                    ["Senarc"] = "/uploads/brands/senarc.png",
+                    ["Yaguso"] = "/uploads/brands/yaguso.png",
+                    ["Malossi"] = "/uploads/brands/malossi.png",
+                    ["Tân Lân"] = "/uploads/brands/tan_lan.png",
+                    ["Tan Lan"] = "/uploads/brands/tan_lan.png",
+                    ["Tilier"] = "/uploads/brands/tr_tiller.png",
+                    ["TR Tilier"] = "/uploads/brands/tr_tiller.png",
+                    ["CYT Racing"] = "/uploads/brands/ct_cytracing.png"
+                };
+
+                var brandsToUpdate = await context.Brands.ToListAsync();
+                var brandChanged = false;
+                foreach (var b in brandsToUpdate)
+                {
+                    if (localBrandLogos.TryGetValue(b.BrandName, out var logoPath) && b.LogoUrl != logoPath)
+                    {
+                        b.LogoUrl = logoPath;
+                        brandChanged = true;
+                    }
+                }
+                if (brandChanged)
+                {
                     await context.SaveChangesAsync();
                 }
 

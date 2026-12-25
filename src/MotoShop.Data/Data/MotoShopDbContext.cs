@@ -68,6 +68,8 @@ namespace MotoShop.Data.Data
         public DbSet<PromotionCategory> PromotionCategories { get; set; }
         public DbSet<PromotionProductVariant> PromotionProductVariants { get; set; }
         public DbSet<EventPopup> EventPopups { get; set; }
+        public DbSet<Consultation> Consultations { get; set; }
+        public DbSet<NewsletterSubscription> NewsletterSubscriptions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -123,14 +125,51 @@ namespace MotoShop.Data.Data
             builder.Entity<PromotionProduct>()
                 .HasIndex(pp => pp.ProductId);
 
-            // Configure OrderCode as computed column
+            // Configure OrderCode & BookingCode as PostgreSQL generated columns
             builder.Entity<Order>()
                 .Property(o => o.OrderCode)
-                .HasComputedColumnSql("'DH'+right('000000'+CONVERT([nvarchar],[OrderId]),(6))", stored: true);
+                .HasComputedColumnSql("'DH' || lpad(\"OrderId\"::text, 6, '0')", stored: true);
 
             builder.Entity<ServiceBooking>()
                 .Property(b => b.BookingCode)
-                .HasComputedColumnSql("'DV'+right('000000'+CONVERT([nvarchar],[BookingId]),(6))", stored: true);
+                .HasComputedColumnSql("'DV' || lpad(\"BookingId\"::text, 6, '0')", stored: true);
+
+            builder.Entity<Category>()
+                .HasIndex(c => c.CategoryName)
+                .IsUnique();
+
+            builder.Entity<Product>()
+                .HasIndex(p => p.Slug)
+                .IsUnique();
+
+            builder.Entity<Product>()
+                .HasIndex(p => new { p.IsActive, p.IsDeleted });
+
+            builder.Entity<Product>()
+                .HasIndex(p => new { p.CategoryId, p.IsActive, p.IsDeleted });
+
+            builder.Entity<Product>()
+                .HasIndex(p => new { p.BrandId, p.IsActive, p.IsDeleted });
+
+            builder.Entity<Order>()
+                .HasIndex(o => new { o.Status, o.OrderDate });
+
+            builder.Entity<Order>()
+                .HasIndex(o => new { o.CustomerId, o.OrderDate });
+
+            builder.Entity<ServiceBooking>()
+                .HasIndex(b => new { b.CustomerId, b.BookingDate });
+
+            builder.Entity<Customer>()
+                .HasIndex(c => c.UserId);
+
+            builder.Entity<Blog>()
+                .HasIndex(b => b.Slug)
+                .IsUnique();
+
+            builder.Entity<NewsletterSubscription>()
+                .HasIndex(n => n.Email)
+                .IsUnique();
 
             // Bổ sung ràng buộc Restrict để bảo vệ dữ liệu (Shopee Standard)
             builder.Entity<Product>()
